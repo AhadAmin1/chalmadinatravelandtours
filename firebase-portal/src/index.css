@@ -335,3 +335,15 @@
   }
 }
 
+
+/* Prevent Material Symbols ligature text from overflowing/overlapping before font loads */
+.material-symbols-outlined {
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  vertical-align: middle;
+}

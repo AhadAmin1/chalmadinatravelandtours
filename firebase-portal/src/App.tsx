@@ -1,6 +1,6 @@
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   AboutUsView,
@@ -9,9 +9,12 @@ import {
 } from './components/AboutAndLegalViews';
 import {
   ADMIN_TABS,
-  AdminDashboardView,
   type AdminTab,
 } from './components/AdminDashboardView';
+
+const AdminDashboardView = lazy(() =>
+  import('./components/AdminDashboardView').then((m) => ({ default: m.AdminDashboardView })),
+);
 import { AuthPageView } from './components/AuthPageView';
 import { BusesView } from './components/BusesView';
 import { CustomPackageBuilderView } from './components/CustomPackageBuilderView';
@@ -108,17 +111,25 @@ function AdminRouteOutlet({
     tab && ADMIN_TABS.includes(tab as AdminTab) ? (tab as AdminTab) : 'overview';
 
   return (
-    <AdminDashboardView
-      firebaseUser={firebaseUser}
-      packages={packages}
-      flights={flights}
-      seoConfig={seoConfig}
-      initialTab={resolvedTab}
-      onTabChange={onTabChange}
-      staffKeyUnlocked={staffKeyUnlocked}
-      onStaffUnlock={onStaffUnlock}
-      onExitToSite={onExitToSite}
-    />
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center text-sm font-medium text-slate-500">
+          Loading Admin Portal...
+        </div>
+      }
+    >
+      <AdminDashboardView
+        firebaseUser={firebaseUser}
+        packages={packages}
+        flights={flights}
+        seoConfig={seoConfig}
+        initialTab={resolvedTab}
+        onTabChange={onTabChange}
+        staffKeyUnlocked={staffKeyUnlocked}
+        onStaffUnlock={onStaffUnlock}
+        onExitToSite={onExitToSite}
+      />
+    </Suspense>
   );
 }
 
