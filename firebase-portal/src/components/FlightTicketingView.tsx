@@ -193,7 +193,7 @@ export function FlightTicketingView({
         <div className="bg-white rounded-2xl shadow-xs p-5 sm:p-6 border border-slate-200 flex flex-col gap-5">
           {/* Trip Mode Switcher & Passenger Stepper */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <div className="inline-flex flex-wrap max-w-full p-1 bg-slate-100 rounded-xl border border-slate-200 gap-1">
               {(
                 [
                   { id: 'round-trip', label: 'Round-Trip (2-Way)' },

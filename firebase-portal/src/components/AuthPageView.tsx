@@ -463,7 +463,7 @@ export function AuthPageView({
                   )}
                 </div>
 
-                <div>
+                <div className={authMode === 'register' ? 'block' : 'hidden'}>
                   <div className="flex items-center justify-between mb-1">
                     <label
                       htmlFor="page-auth-password"
@@ -538,7 +538,7 @@ export function AuthPageView({
                   )}
                 </div>
 
-                <div>
+                <div className={authMode === 'register' ? 'block' : 'hidden'}>
                   <div className="flex items-center justify-between mb-1">
                     <label
                       htmlFor="page-auth-admin-key"
@@ -582,7 +582,7 @@ export function AuthPageView({
                     <span className="text-xs text-red-600 mt-1 block">{errors.adminKey}</span>
                   ) : (
                     <span className="text-[11px] text-slate-500 mt-1 block">
-                      Staff only: enter your Admin Access Key to unlock Admin Studio immediately after login or signup.
+                      Staff only: enter your Admin Access Key to unlock Admin Studio immediately after signup.
                     </span>
                   )}
                 </div>

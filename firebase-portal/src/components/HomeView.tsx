@@ -702,7 +702,7 @@ export function HomeView({
 
       {/* 3. CLEAN 4-COLUMN TRUST METRICS STRIP */}
       <section className="max-w-7xl mx-auto px-gutter w-full pb-12">
-        <StaggerGrid className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+        <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           <StaggerItem>
             <div className="rounded-2xl bg-slate-50/75 border border-slate-200/80 p-5 sm:p-6 flex items-center gap-4">
               <div className="w-11 h-11 rounded-xl bg-white border border-emerald-200/80 text-secondary flex items-center justify-center shrink-0">
