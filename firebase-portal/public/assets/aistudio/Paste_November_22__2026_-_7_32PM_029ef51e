@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+
+<html class="scroll-smooth" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}
+/* Custom Smooth Animations & Micro-Interactions */
+@keyframes floatGentle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+@keyframes floatSubtle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes shimmerGlow {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 4px 20px rgba(5,108,77,0.3); }
+  50% { box-shadow: 0 8px 30px rgba(159,244,204,0.45); }
+}
+.animate-float-gentle {
+  animation: floatGentle 5s ease-in-out infinite;
+}
+.animate-float-subtle {
+  animation: floatSubtle 4s ease-in-out infinite;
+}
+.cta-glow-pulse {
+  animation: pulseGlow 3.5s infinite ease-in-out;
+}
+/* Shimmer Sheen Button Transition */
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.btn-shimmer::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -60%;
+  width: 50%;
+  height: 200%;
+  background: linear-gradient(60deg, transparent, rgba(255,255,255,0.32), transparent);
+  transform: rotate(25deg);
+  transition: all 0.75s ease;
+}
+.btn-shimmer:hover::after {
+  left: 130%;
+  transition: all 0.75s ease;
+}
+/* 3D Tilt Card Transformations */
+.tilt-card {
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s ease;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.tilt-card:hover {
+  transform: perspective(1000px) translateY(-8px) rotateX(1.5deg) scale(1.015);
+  box-shadow: 0 24px 44px -12px rgba(12, 30, 38, 0.16), 0 0 20px rgba(5, 108, 77, 0.08);
+}
+/* Scroll Reveal Utilities */
+.reveal-init {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: opacity, transform;
+}
+.reveal-init.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.reveal-stagger-1 { transition-delay: 0.1s; }
+.reveal-stagger-2 { transition-delay: 0.2s; }
+.reveal-stagger-3 { transition-delay: 0.3s; }
+.reveal-stagger-4 { transition-delay: 0.4s; }
+.reveal-stagger-5 { transition-delay: 0.5s; }
+
+/* Reduced Motion Safety */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal-init {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .tilt-card:hover {
+    transform: none !important;
+  }
+}
+</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"surface-tint":"#515f78","secondary":"#056c4d","error-container":"#ffdad6","surface-container-highest":"#d3e5f1","surface-container-low":"#e8f6ff","on-secondary-fixed-variant":"#005139","on-background":"#0c1e26","on-error-container":"#93000a","on-error":"#ffffff","on-primary-fixed":"#0d1c32","surface-bright":"#f4faff","inverse-on-surface":"#e2f3ff","on-secondary-fixed":"#002115","primary":"#000000","on-surface":"#0c1e26","on-tertiary-fixed-variant":"#574500","tertiary":"#735c00","tertiary-fixed-dim":"#e9c349","primary-container":"#0d1c32","surface-container":"#def0fc","surface-container-high":"#d9ebf7","surface-container-lowest":"#ffffff","error":"#ba1a1a","surface":"#f4faff","primary-fixed-dim":"#b9c7e4","on-primary-container":"#76849f","secondary-fixed-dim":"#83d7b1","on-tertiary-container":"#4e3d00","secondary-fixed":"#9ff4cc","secondary-container":"#9ff4cc","on-secondary":"#ffffff","inverse-surface":"#22333c","on-primary-fixed-variant":"#39475f","on-primary":"#ffffff","surface-variant":"#d3e5f1","on-tertiary-fixed":"#241a00","outline":"#75777e","tertiary-fixed":"#ffe088","primary-fixed":"#d6e3ff","surface-dim":"#cbdde8","inverse-primary":"#b9c7e4","outline-variant":"#c5c6cd","on-tertiary":"#ffffff","tertiary-container":"#cba72f","on-secondary-container":"#137253","background":"#f4faff","on-surface-variant":"#44474d"},borderRadius:{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},spacing:{"space-lg":"1.5rem","space-sm":"0.5rem","gutter":"1.5rem","space-xl":"2.5rem","margin":"2rem","space-md":"1rem","space-xs":"0.25rem"},fontFamily:{"body-md":["Plus Jakarta Sans"],"headline-lg":["Manrope"],"headline-md":["Manrope"],"headline-sm":["Manrope"],"headline-lg-mobile":["Manrope"],"body-lg":["Plus Jakarta Sans"],"display-lg":["Manrope"],"label-sm":["Plus Jakarta Sans"],"display-lg-mobile":["Manrope"],"label-lg":["Plus Jakarta Sans"],"title-lg":["Plus Jakarta Sans"]},fontSize:{"body-md":["15px",{lineHeight:"24px",letterSpacing:"0em",fontWeight:"400"}],"headline-lg":["40px",{lineHeight:"48px",letterSpacing:"-0.02em",fontWeight:"700"}],"headline-md":["28px",{lineHeight:"36px",letterSpacing:"-0.015em",fontWeight:"700"}],"headline-sm":["22px",{lineHeight:"30px",letterSpacing:"-0.01em",fontWeight:"600"}],"headline-lg-mobile":["28px",{lineHeight:"34px",letterSpacing:"-0.02em",fontWeight:"700"}],"body-lg":["17px",{lineHeight:"28px",letterSpacing:"0em",fontWeight:"400"}],"display-lg":["56px",{lineHeight:"64px",letterSpacing:"-0.03em",fontWeight:"800"}],"label-sm":["12px",{lineHeight:"16px",letterSpacing:"0.04em",fontWeight:"600"}],"display-lg-mobile":["36px",{lineHeight:"42px",letterSpacing:"-0.025em",fontWeight:"800"}],"label-lg":["14px",{lineHeight:"20px",letterSpacing:"0.02em",fontWeight:"600"}],"title-lg":["18px",{lineHeight:"26px",letterSpacing:"0em",fontWeight:"600"}]}}}}</script></head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 w-full z-50 bg-surface-container-lowest/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] transition-all duration-300"><div class="h-20 max-w-7xl mx-auto px-gutter flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-md shrink-0"><img alt="Chal Madina Travel &amp; Tours Logo" class="h-8 w-auto object-contain transition-transform duration-300 hover:scale-105" src="https://lh3.googleusercontent.com/aida/ALJJyrB_oIjMPRS8F2qKSeuwQMpsfw5RSkZG5_9N-dtgRXPvdApHRxFnHzCWBo1nvTGilUBtEZf6tNORN2UPBKA_vogTDYSrDUE6GT4I5Zfswh1TfwBnxQKO0IxLjKzXZAlS45GM-bU7vIehOLhJV2AAoE9EMdubLl76I9z7nL-WmJJotXGVRKJAHPZXXuHXsxYQeAgcpqENTTBtd0VeczSKMTFVYYgDvXJLMmKjRTCWjvQ9"/><div class="flex flex-col"><span class="font-headline-sm text-headline-sm text-primary-container leading-none tracking-tight">CHAL MADINA</span><span class="font-label-sm text-label-sm text-tertiary uppercase tracking-widest">Travel &amp; Tours</span></div></div><nav class="hidden xl:flex items-center gap-space-md" data-active-classes="text-secondary font-bold"><a aria-current="page" class="transition-colors py-space-xs px-space-sm text-secondary font-bold relative after:content-[''] after:absolute after:bottom-0 after:left-space-sm after:right-space-sm after:h-0.5 after:bg-secondary after:rounded-full" data-path="home" href="#">Home</a><a class="font-label-lg text-label-lg text-on-surface-variant hover:text-secondary transition-all py-space-xs px-space-sm relative hover:-translate-y-0.5" data-path="umrah-packages" href="#">Umrah Packages</a><a class="font-label-lg text-label-lg text-on-surface-variant hover:text-secondary transition-all py-space-xs px-space-sm relative hover:-translate-y-0.5" data-path="hajj-services" href="#">Hajj Services</a><a class="font-label-lg text-label-lg text-on-surface-variant hover:text-secondary transition-all py-space-xs px-space-sm relative hover:-translate-y-0.5" data-path="ziyarat-groups" href="#">Ziyarat Groups</a><a class="font-label-lg text-label-lg text-on-surface-variant hover:text-secondary transition-all py-space-xs px-space-sm relative hover:-translate-y-0.5" data-path="flight-ticketing" href="#">Flight Ticketing</a><a class="font-label-lg text-label-lg text-on-surface-variant hover:text-secondary transition-all py-space-xs px-space-sm relative hover:-translate-y-0.5" data-path="about-us" href="#">About Us</a><a class="font-label-lg text-label-lg text-on-surface-variant hover:text-secondary transition-all py-space-xs px-space-sm relative hover:-translate-y-0.5" data-path="contact" href="#">Contact</a></nav><div class="flex items-center gap-space-sm shrink-0"><div class="hidden lg:flex items-center gap-space-xs px-space-sm py-space-xs rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container transition-colors group cursor-pointer"><span class="material-symbols-outlined text-secondary text-[16px] group-hover:rotate-12 transition-transform">phone_in_talk</span><span class="font-label-sm text-label-sm font-semibold">+92 21 3456 7890</span></div><a class="btn-shimmer inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-full bg-secondary text-on-secondary font-label-lg text-label-lg hover:bg-on-secondary-fixed-variant transition-all shadow-[0_2px_6px_rgba(5,108,77,0.25)] hover:shadow-[0_4px_12px_rgba(5,108,77,0.4)] hover:-translate-y-0.5 active:translate-y-0" href="https://wa.me/922134567890" rel="noopener" target="_blank"><span class="material-symbols-outlined text-[18px]">chat</span><span class="hidden sm:inline">WhatsApp Direct</span></a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0 cursor-pointer hover:scale-105 transition-transform"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-20 bg-surface min-h-[calc(100vh-80px)]"><div class="flex flex-col w-full overflow-hidden">
+<!-- 1. CINEMATIC HERO SECTION -->
+<section class="relative w-full -mt-20 min-h-[920px] flex items-center justify-center overflow-hidden">
+<!-- Full-Bleed Atmospheric Background with Scrim -->
+<div class="absolute inset-0 z-0">
+<img alt="Masjid al-Haram and Kaaba at Dusk" class="w-full h-full object-cover object-center scale-105 transform animate-fade-in transition-transform duration-1000 ease-out hover:scale-110" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCWkYWrkTCQVKkrrNCDRvuH5j--6HgsDnM3f50_hnpUoxj6m366ARTF7ad3KD1CIvHbcsnBsNRfqykXxtjAutuU8m3lM_ZPML1l70vxB8QJqgaWnKC86ydQppjHlVf0MA7-8i7YWBo4O7iLYSv7a2YJU_SWSDQQNGxQ9Bawb2uSP8YbHcAfL96ydC3Wov_Noqm9GHOcdjWl8BtuwdvM4C62ueRfsZHbqBjBwH1Evt4"/>
+<!-- Luxury Multilayer Gradient Overlays (Deep Royal Navy + Emerald Glow) -->
+<div class="absolute inset-0 bg-gradient-to-t from-primary-container via-primary-container/60 to-primary-container/40 mix-blend-multiply"></div>
+<div class="absolute inset-0 bg-gradient-to-r from-primary-container via-primary-container/50 to-transparent"></div>
+<div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-secondary/15 via-transparent to-transparent pointer-events-none"></div>
+<!-- Architectural Geometric Watermark Overlay -->
+<svg class="absolute inset-0 w-full h-full opacity-5 pointer-events-none" height="100%" width="100%" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern height="80" id="islamic-star-pattern" patternunits="userSpaceOnUse" width="80">
+<path class="text-tertiary-fixed" d="M40 0 L52 28 L80 40 L52 52 L40 80 L28 52 L0 40 L28 28 Z" fill="none" stroke="currentColor" stroke-width="0.75"></path>
+<circle class="text-tertiary-fixed" cx="40" cy="40" fill="none" r="16" stroke="currentColor" stroke-width="0.5"></circle>
+</pattern>
+</defs>
+<rect fill="url(#islamic-star-pattern)" height="100%" width="100%"></rect>
+</svg>
+</div>
+<!-- Sacred Content Stage -->
+<div class="relative z-10 max-w-7xl w-full mx-auto px-gutter pt-36 pb-32 flex flex-col items-center text-center">
+<!-- Sacred Tier Overline Badge -->
+<div class="animate-float-subtle inline-flex items-center gap-space-xs px-space-md py-1.5 rounded-full bg-surface-container-lowest/15 backdrop-blur-md shadow-sm mb-space-lg border border-surface-container-lowest/20 transition-all hover:bg-surface-container-lowest/25">
+<span class="w-2 h-2 rounded-full bg-secondary-fixed animate-ping"></span>
+<span class="w-2 h-2 rounded-full bg-secondary-fixed -ml-2"></span>
+<span class="font-label-sm text-label-sm text-tertiary-fixed tracking-widest uppercase">Direct Flights from Karachi • VIP Five Star Accommodations</span>
+</div>
+<!-- Luxury Editorial Headline -->
+<h1 class="font-display-lg text-display-lg md:text-[68px] md:leading-[76px] text-on-primary font-extrabold max-w-4xl tracking-tight drop-shadow-md transition-all duration-700">
+        Your Sacred Journey Begins Here
+      </h1>
+<!-- Architectural Subtext -->
+<p class="font-body-lg text-body-lg text-surface-container-low max-w-2xl mt-space-md leading-relaxed font-normal">
+        Experience Hajj, Umrah and Ziyarat with trusted travel arrangements, peerless sanctuary comfort, and 24/7 dedicated bilingual guidance from Karachi to the Holy Harams.
+      </p>
+<!-- Sacred Dual CTAs -->
+<div class="flex flex-wrap items-center justify-center gap-space-md mt-space-xl">
+<a class="btn-shimmer cta-glow-pulse inline-flex items-center gap-space-sm px-space-xl py-4 rounded-full bg-secondary text-on-secondary font-label-lg text-label-lg hover:bg-on-secondary-fixed-variant transition-all transform hover:-translate-y-1 hover:shadow-2xl active:translate-y-0" href="#packages">
+<span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110" style="font-variation-settings: 'FILL' 1;">mosque</span>
+<span>Explore Umrah Packages</span>
+</a>
+<a class="btn-shimmer inline-flex items-center gap-space-sm px-space-xl py-4 rounded-full bg-surface-container-lowest/15 backdrop-blur-md text-on-primary font-label-lg text-label-lg hover:bg-surface-container-lowest/25 border border-surface-container-lowest/20 hover:border-surface-container-lowest/40 transition-all shadow-md hover:-translate-y-1 active:translate-y-0" href="#inquiry-panel">
+<span class="material-symbols-outlined text-[20px]">calendar_month</span>
+<span>Plan Custom Pilgrimage</span>
+</a>
+</div>
+<!-- Subtle Vertical Scroll Indicator -->
+<a class="mt-space-xl flex flex-col items-center gap-1.5 opacity-80 hover:opacity-100 transition-opacity cursor-pointer group" href="#inquiry-panel">
+<span class="font-label-sm text-label-sm text-tertiary-fixed-dim uppercase tracking-widest text-[11px] group-hover:text-secondary-fixed transition-colors">Scroll To Explore</span>
+<div class="w-5 h-9 rounded-full bg-surface-container-lowest/10 backdrop-blur-sm border border-surface-container-lowest/20 flex justify-center p-1">
+<div class="w-1.5 h-2 rounded-full bg-secondary-fixed animate-bounce"></div>
+</div>
+<span class="material-symbols-outlined text-secondary-fixed text-[16px] animate-pulse">keyboard_arrow_down</span>
+</a>
+</div>
+</section>
+<!-- 2. FLOATING 3D BOOKING PANEL (Overlapping Hero Boundary) -->
+<section class="relative z-20 max-w-7xl mx-auto px-gutter w-full -mt-20" id="inquiry-panel">
+<div class="animate-float-subtle w-full bg-surface-container-lowest/95 backdrop-blur-xl rounded-2xl shadow-[0_24px_50px_-12px_rgba(10,25,47,0.18)] p-space-lg lg:p-space-xl border border-white/40 transition-all duration-300 hover:shadow-[0_30px_60px_-10px_rgba(5,108,77,0.2)]">
+<div class="flex flex-col lg:flex-row items-stretch lg:items-end gap-space-md">
+<!-- Travel Service Dropdown -->
+<div class="flex-1 flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-secondary">flight_takeoff</span>
+<span>Pilgrimage Category</span>
+</label>
+<div class="relative">
+<select class="w-full appearance-none bg-surface-container-low px-space-md py-3.5 rounded-lg font-title-lg text-title-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary/50 focus:bg-surface-container-high cursor-pointer shadow-inner transition-all">
+<option value="umrah-executive">Umrah Executive (5-Star Haram Front)</option>
+<option value="umrah-economy">Economy Deluxe Pilgrim Group</option>
+<option value="hajj-vip">Hajj 2025 Platinum Non-Shifting</option>
+<option value="ziyarat-delegation">Ziyarat Guided Delegation (Iraq &amp; Jordan)</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-3.5 text-on-surface-variant pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- Departure City Dropdown -->
+<div class="w-full lg:w-56 flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-secondary">location_city</span>
+<span>Departure Hub</span>
+</label>
+<div class="relative">
+<select class="w-full appearance-none bg-surface-container-low px-space-md py-3.5 rounded-lg font-title-lg text-title-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary/50 focus:bg-surface-container-high cursor-pointer shadow-inner transition-all">
+<option value="KHI">Karachi (KHI - Direct)</option>
+<option value="LHE">Lahore (LHE)</option>
+<option value="ISB">Islamabad (ISB)</option>
+<option value="MUX">Multan (MUX)</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-3.5 text-on-surface-variant pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- Travel Date Input -->
+<div class="w-full lg:w-56 flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-secondary">calendar_today</span>
+<span>Intended Departure</span>
+</label>
+<input class="w-full bg-surface-container-low px-space-md py-3 rounded-lg font-title-lg text-title-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary/50 focus:bg-surface-container-high shadow-inner transition-all" type="date" value="2025-04-15"/>
+</div>
+<!-- Guests Counter -->
+<div class="w-full lg:w-44 flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-secondary">group</span>
+<span>Pilgrims</span>
+</label>
+<div class="flex items-center bg-surface-container-low px-space-sm py-2 rounded-lg shadow-inner justify-between">
+<button class="w-8 h-8 rounded-full bg-surface-container-lowest shadow-sm flex items-center justify-center font-bold text-on-surface hover:bg-secondary hover:text-on-secondary transition-all transform active:scale-95" onclick="let el=document.getElementById('travelers-count'); el.innerText=Math.max(1, parseInt(el.innerText)-1);" type="button">-</button>
+<span class="font-title-lg text-title-lg text-on-surface px-space-xs font-semibold" id="travelers-count">2</span>
+<button class="w-8 h-8 rounded-full bg-surface-container-lowest shadow-sm flex items-center justify-center font-bold text-on-surface hover:bg-secondary hover:text-on-secondary transition-all transform active:scale-95" onclick="let el=document.getElementById('travelers-count'); el.innerText=parseInt(el.innerText)+1;" type="button">+</button>
+</div>
+</div>
+<!-- Submission Trigger -->
+<div class="w-full lg:w-auto shrink-0">
+<button class="btn-shimmer cta-glow-pulse w-full lg:w-auto px-space-xl py-3.5 rounded-lg bg-secondary hover:bg-on-secondary-fixed-variant text-on-secondary font-label-lg text-label-lg flex items-center justify-center gap-space-xs shadow-lg transition-all transform hover:-translate-y-1 hover:shadow-xl active:translate-y-0 group cursor-pointer" type="button">
+<span>Find Your Journey</span>
+<span class="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Trust Note Footprint -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-md mt-space-md text-on-surface-variant font-label-sm text-label-sm border-t border-surface-container-high/60">
+<div class="flex items-center gap-space-xs text-secondary font-medium">
+<span class="material-symbols-outlined text-[18px] animate-pulse">verified_user</span>
+<span>Tailored itineraries with 24/7 dedicated ground assistance in Makkah Mukarramah &amp; Madinah Munawwarah.</span>
+</div>
+<div class="flex items-center gap-space-md">
+<span class="flex items-center gap-1 text-on-surface hover:text-secondary transition-colors"><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> Instant eVisa Support</span>
+<span class="flex items-center gap-1 text-on-surface hover:text-secondary transition-colors"><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> Luxury GMC Yukon Fleet</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. TRUST STRIP (4 Pillars) -->
+<section class="max-w-7xl mx-auto px-gutter w-full pt-space-xl pb-space-lg">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Pillar 1: Hajj -->
+<div class="reveal-init reveal-stagger-1 p-space-lg rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 group flex flex-col gap-space-xs border border-transparent hover:border-secondary/20 cursor-pointer">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-secondary group-hover:bg-secondary group-hover:text-on-secondary group-hover:rotate-6 transition-all duration-300">
+<span class="material-symbols-outlined text-[28px]">account_balance</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold pt-space-xs group-hover:text-secondary transition-colors">Hajj Services</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Govt &amp; Private accredited quota, VIP Maktab air-conditioned camps, and accompanied senior Muallims.</p>
+<span class="text-secondary font-label-sm text-label-sm inline-flex items-center gap-1 font-semibold pt-1 group-hover:gap-2 transition-all">
+          Explore Hajj Quota <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</span>
+</div>
+<!-- Pillar 2: Umrah -->
+<div class="reveal-init reveal-stagger-2 p-space-lg rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 group flex flex-col gap-space-xs border border-transparent hover:border-secondary/20 cursor-pointer">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-secondary group-hover:bg-secondary group-hover:text-on-secondary group-hover:rotate-6 transition-all duration-300">
+<span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 1;">mosque</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold pt-space-xs group-hover:text-secondary transition-colors">Umrah Packages</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Non-stop Karachi departures, Makkah Clock Tower luxury suites, and courtyard-facing Madinah hotels.</p>
+<span class="text-secondary font-label-sm text-label-sm inline-flex items-center gap-1 font-semibold pt-1 group-hover:gap-2 transition-all">
+          View Departures <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</span>
+</div>
+<!-- Pillar 3: Ziyarat -->
+<div class="reveal-init reveal-stagger-3 p-space-lg rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 group flex flex-col gap-space-xs border border-transparent hover:border-secondary/20 cursor-pointer">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-secondary group-hover:bg-secondary group-hover:text-on-secondary group-hover:rotate-6 transition-all duration-300">
+<span class="material-symbols-outlined text-[28px]">explore</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold pt-space-xs group-hover:text-secondary transition-colors">Ziyarat Groups</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Guided spiritual excursions to Cave Hira, Mount Uhud, Badr, Masjid Quba, and heritage tours to Taif.</p>
+<span class="text-secondary font-label-sm text-label-sm inline-flex items-center gap-1 font-semibold pt-1 group-hover:gap-2 transition-all">
+          Spiritual Itineraries <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</span>
+</div>
+<!-- Pillar 4: Flight Ticketing -->
+<div class="reveal-init reveal-stagger-4 p-space-lg rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 group flex flex-col gap-space-xs border border-transparent hover:border-secondary/20 cursor-pointer">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-secondary group-hover:bg-secondary group-hover:text-on-secondary group-hover:rotate-6 transition-all duration-300">
+<span class="material-symbols-outlined text-[28px]">airplane_ticket</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold pt-space-xs group-hover:text-secondary transition-colors">Flight Ticketing</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">IATA-accredited ticket reservations on Saudia, Emirates, and PIA with group seating &amp; baggage perks.</p>
+<span class="text-secondary font-label-sm text-label-sm inline-flex items-center gap-1 font-semibold pt-1 group-hover:gap-2 transition-all">
+          Book Direct Desks <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</span>
+</div>
+</div>
+</section>
+<!-- 4. FEATURED UMRAH PACKAGES -->
+<section class="max-w-7xl mx-auto px-gutter w-full py-space-xl" id="packages">
+<div class="reveal-init flex flex-col md:flex-row md:items-end justify-between gap-space-md mb-space-xl">
+<div class="flex flex-col gap-space-xs">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container w-fit text-secondary font-label-sm text-label-sm uppercase tracking-wider font-semibold">
+          Spiritual Serenity
+        </div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface font-bold">
+          Journeys Designed for Your Spiritual Comfort
+        </h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
+          Handpicked 5-star accommodations steps away from the Holy Harams with seamless private transfers and dedicated field managers.
+        </p>
+</div>
+<a class="inline-flex items-center gap-space-xs text-secondary font-label-lg text-label-lg font-bold hover:underline shrink-0 group" href="https://wa.me/922134567890" target="_blank">
+<span>Request Custom Dates</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</a>
+</div>
+<!-- Package Cards Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
+<!-- Card 1: Royal Executive -->
+<div class="tilt-card reveal-init reveal-stagger-1 rounded-xl overflow-hidden bg-surface-container-lowest shadow-[0_16px_36px_-10px_rgba(12,30,38,0.08)] flex flex-col group border border-transparent hover:border-secondary/20">
+<div class="relative h-64 overflow-hidden">
+<img alt="Makkah Clock Royal Tower overlooking the Holy Kaaba" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDZIsqGfSC-UxvqVszDDPfkUkWaSgaHc4GYFZ702PvXis-UidfGTlPBuyvbiVMmpOI7RBlZXwFnQIGD-11Q0bcQf0Fm2PNwXKJMPu0epXhqkrUe_9mWGZ1lRzdohYAY1a_P5kjnq1tQ0fDjciJg7FP7J1A67vhgNgYqUzuMiWfEbjzPoCVYwlBE7doRG7YF0Bat0cE0QDgXgF-HWhLeQEEwu57umXpNGVaZc8DpRLo"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary-container/80 via-transparent to-transparent"></div>
+<div class="absolute top-4 left-4 px-3 py-1 rounded-full bg-tertiary text-on-tertiary font-label-sm text-label-sm font-semibold tracking-wide uppercase shadow-sm group-hover:scale-105 transition-transform">
+            5-Star Executive
+          </div>
+<div class="absolute top-4 right-4 px-3 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-primary-container font-label-sm text-label-sm font-bold shadow">
+            10 Days / 9 Nights
+          </div>
+<div class="absolute bottom-4 left-4 right-4 flex items-center justify-between text-on-primary font-label-sm text-label-sm">
+<span class="flex items-center gap-1 font-semibold text-secondary-fixed">
+<span class="material-symbols-outlined text-[16px]">distance</span> 0m Haram Frontline
+            </span>
+<div class="flex text-tertiary-fixed">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+</div>
+</div>
+<div class="p-space-lg flex-1 flex flex-col justify-between gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold group-hover:text-secondary transition-colors">
+              The Royal Executive Umrah
+            </h3>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Makkah Clock Royal Tower &amp; Dar Al Taqwa Madinah. Private GMC Yukon intercity travel, dedicated Muallim for Umrah ritual escort, and 24/7 luggage handling.
+            </p>
+<div class="flex flex-col gap-2 pt-space-xs">
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-secondary text-[18px]">hotel</span>
+<span>Makkah: Fairmont Clock Tower (5 Nights)</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-secondary text-[18px]">hotel</span>
+<span>Madinah: Dar Al Taqwa 0m to Gate 25 (4 Nights)</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-secondary text-[18px]">directions_car</span>
+<span>Private VIP GMC Yukon Transfers Throughout</span>
+</div>
+</div>
+</div>
+<div class="pt-space-md flex flex-col gap-space-sm bg-surface-container-low/50 -mx-space-lg -mb-space-lg p-space-lg">
+<div class="flex items-baseline justify-between">
+<div>
+<span class="font-label-sm text-label-sm text-on-surface-variant block">Starting Investment</span>
+<span class="font-headline-sm text-headline-sm text-secondary font-extrabold">PKR 485,000</span>
+<span class="text-[12px] text-on-surface-variant"> / person (Twin sharing)</span>
+</div>
+<span class="font-label-sm text-label-sm text-tertiary font-semibold">Direct Karachi Flight</span>
+</div>
+<div class="grid grid-cols-2 gap-2 pt-1">
+<a class="px-space-md py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container text-on-surface font-label-lg text-label-lg text-center transition-all hover:shadow-sm" href="#">
+                View Details
+              </a>
+<a class="btn-shimmer px-space-md py-2.5 rounded-lg bg-secondary hover:bg-on-secondary-fixed-variant text-on-secondary font-label-lg text-label-lg text-center transition-all flex items-center justify-center gap-1 shadow-md hover:shadow-lg active:scale-95" href="https://wa.me/922134567890?text=Salam,%20I%20am%20interested%20in%20The%20Royal%20Executive%20Umrah%20Package" target="_blank">
+<span class="material-symbols-outlined text-[16px]">chat</span> WhatsApp
+              </a>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 2: Deluxe Family -->
+<div class="tilt-card reveal-init reveal-stagger-2 rounded-xl overflow-hidden bg-surface-container-lowest shadow-[0_16px_36px_-10px_rgba(12,30,38,0.08)] flex flex-col group border border-transparent hover:border-secondary/20">
+<div class="relative h-64 overflow-hidden">
+<img alt="The Green Dome and courtyards of Masjid an-Nabawi in Madinah at twilight" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCh-wCdsAB-3fwV0mEmCRZAN5tCrY0R-cbU2sfkFNwmT1MHZ-YDXbROyS1PcX_2Esn5y5cLvD0Kna8rKbZdZ1RRLr1Br66wIbYc_auxUZHxrl-c406m0pPZzq3XcIgAZs1BzvpkOV2OdBGj_cwm5VqHw2PF3U2h4FoeA6wJDYe4_3_Gp_lPfxJ28m2X99tAonwC8942JbYYLVjfTRO3UeQXL68ARk1uwPpL9X5dziI"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary-container/80 via-transparent to-transparent"></div>
+<div class="absolute top-4 left-4 px-3 py-1 rounded-full bg-secondary text-on-secondary font-label-sm text-label-sm font-semibold tracking-wide uppercase shadow-sm group-hover:scale-105 transition-transform">
+            Family Favorite
+          </div>
+<div class="absolute top-4 right-4 px-3 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-primary-container font-label-sm text-label-sm font-bold shadow">
+            14 Days / 13 Nights
+          </div>
+<div class="absolute bottom-4 left-4 right-4 flex items-center justify-between text-on-primary font-label-sm text-label-sm">
+<span class="flex items-center gap-1 font-semibold text-secondary-fixed">
+<span class="material-symbols-outlined text-[16px]">distance</span> Under 150m Courtyard
+            </span>
+<div class="flex text-tertiary-fixed">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star_half</span>
+</div>
+</div>
+</div>
+<div class="p-space-lg flex-1 flex flex-col justify-between gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold group-hover:text-secondary transition-colors">
+              Deluxe Family Spiritual Journey
+            </h3>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Swissôtel Al Maqam Makkah &amp; Anwar Al Madinah Mövenpick. Daily buffet breakfast, family interconnected suite options, and historic air-conditioned Ziyarat coach.
+            </p>
+<div class="flex flex-col gap-2 pt-space-xs">
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-secondary text-[18px]">hotel</span>
+<span>Makkah: Swissôtel Al Maqam (7 Nights)</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-secondary text-[18px]">hotel</span>
+<span>Madinah: Anwar Al Madinah Mövenpick (6 Nights)</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-secondary text-[18px]">restaurant</span>
+<span>Buffet Breakfast &amp; Ziyarat Included</span>
+</div>
+</div>
+</div>
+<div class="pt-space-md flex flex-col gap-space-sm bg-surface-container-low/50 -mx-space-lg -mb-space-lg p-space-lg">
+<div class="flex items-baseline justify-between">
+<div>
+<span class="font-label-sm text-label-sm text-on-surface-variant block">Starting Investment</span>
+<span class="font-headline-sm text-headline-sm text-secondary font-extrabold">PKR 365,000</span>
+<span class="text-[12px] text-on-surface-variant"> / person (Quad sharing)</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">Saudia Air direct</span>
+</div>
+<div class="grid grid-cols-2 gap-2 pt-1">
+<a class="px-space-md py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container text-on-surface font-label-lg text-label-lg text-center transition-all hover:shadow-sm" href="#">
+                View Details
+              </a>
+<a class="btn-shimmer px-space-md py-2.5 rounded-lg bg-secondary hover:bg-on-secondary-fixed-variant text-on-secondary font-label-lg text-label-lg text-center transition-all flex items-center justify-center gap-1 shadow-md hover:shadow-lg active:scale-95" href="https://wa.me/922134567890?text=Salam,%20I%20am%20interested%20in%20Deluxe%20Family%20Spiritual%20Journey" target="_blank">
+<span class="material-symbols-outlined text-[16px]">chat</span> WhatsApp
+              </a>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 3: Economy Star Pilgrim Group -->
+<div class="tilt-card reveal-init reveal-stagger-3 rounded-xl overflow-hidden bg-surface-container-lowest shadow-[0_16px_36px_-10px_rgba(12,30,38,0.08)] flex flex-col group border border-transparent hover:border-secondary/20">
+<div class="relative h-64 overflow-hidden">
+<img alt="The architecture of Haram courtyard and minarets in Makkah" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAOG5cUeemMmSSrpjPunzK47_YFQnoDrhTKSZvQSZ-Cc6bA6tFyQdD6MB4AtpzFI4JLgFICgWVWHW9oWqTXtf9xCl35tHbETPXHqkoZgAGXj4nL2sDsomO6GfAS-azGro6f1EygHmH3FxQ40z5CG56bjKsk8ns3flFMVtsNSUgHWQCFA1dWUUYAi2bU6dUTHzEnd82QoF1-gWccF1hIsuwYqJ9PHK0qYkn59KI22pI"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary-container/80 via-transparent to-transparent"></div>
+<div class="absolute top-4 left-4 px-3 py-1 rounded-full bg-surface-container-highest text-on-surface font-label-sm text-label-sm font-semibold tracking-wide uppercase shadow-sm group-hover:scale-105 transition-transform">
+            Best Value Group
+          </div>
+<div class="absolute top-4 right-4 px-3 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-primary-container font-label-sm text-label-sm font-bold shadow">
+            15 Days / 14 Nights
+          </div>
+<div class="absolute bottom-4 left-4 right-4 flex items-center justify-between text-on-primary font-label-sm text-label-sm">
+<span class="flex items-center gap-1 font-semibold text-secondary-fixed">
+<span class="material-symbols-outlined text-[16px]">directions_walk</span> 350m Haram Walk
+            </span>
+<div class="flex text-tertiary-fixed">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+</div>
+</div>
+<div class="p-space-lg flex-1 flex flex-col justify-between gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold group-hover:text-secondary transition-colors">
+              Economy Star Pilgrim Group
+            </h3>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Elaf Kinda Hotel &amp; Pullman Zamzam Madinah. Group leader departing from Karachi Jinnah Terminal, continuous support desk, and full Ziyarat program.
+            </p>
+<div class="flex flex-col gap-2 pt-space-xs">
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-secondary text-[18px]">hotel</span>
+<span>Makkah: Elaf Kinda / Al Shohada (7 Nights)</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-secondary text-[18px]">hotel</span>
+<span>Madinah: Pullman Zamzam (7 Nights)</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-secondary text-[18px]">badge</span>
+<span>Accompanied Group Leader from Karachi</span>
+</div>
+</div>
+</div>
+<div class="pt-space-md flex flex-col gap-space-sm bg-surface-container-low/50 -mx-space-lg -mb-space-lg p-space-lg">
+<div class="flex items-baseline justify-between">
+<div>
+<span class="font-label-sm text-label-sm text-on-surface-variant block">Starting Investment</span>
+<span class="font-headline-sm text-headline-sm text-secondary font-extrabold">PKR 260,000</span>
+<span class="text-[12px] text-on-surface-variant"> / person (Economy)</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">All Ground Visas</span>
+</div>
+<div class="grid grid-cols-2 gap-2 pt-1">
+<a class="px-space-md py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container text-on-surface font-label-lg text-label-lg text-center transition-all hover:shadow-sm" href="#">
+                View Details
+              </a>
+<a class="btn-shimmer px-space-md py-2.5 rounded-lg bg-secondary hover:bg-on-secondary-fixed-variant text-on-secondary font-label-lg text-label-lg text-center transition-all flex items-center justify-center gap-1 shadow-md hover:shadow-lg active:scale-95" href="https://wa.me/922134567890?text=Salam,%20I%20am%20interested%20in%20Economy%20Star%20Pilgrim%20Group" target="_blank">
+<span class="material-symbols-outlined text-[16px]">chat</span> WhatsApp
+              </a>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. HAJJ EXPERIENCE SECTION (Split Luxury Display) -->
+<section class="w-full bg-primary-container text-on-primary py-24 my-space-xl relative overflow-hidden">
+<!-- Ambient Islamic Motifs -->
+<div class="absolute -right-32 -bottom-32 w-96 h-96 rounded-full bg-secondary/20 blur-3xl pointer-events-none animate-pulse"></div>
+<div class="absolute -left-32 -top-32 w-96 h-96 rounded-full bg-tertiary/10 blur-3xl pointer-events-none"></div>
+<div class="max-w-7xl mx-auto px-gutter relative z-10">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
+<!-- Left: Cinematic Kaaba Frame with Architectural Arch -->
+<div class="lg:col-span-5 relative reveal-init">
+<div class="relative p-2 rounded-t-[140px] rounded-b-2xl bg-gradient-to-b from-tertiary-fixed/30 via-surface-container-lowest/10 to-transparent shadow-2xl transition-transform duration-700 hover:scale-[1.02]">
+<div class="overflow-hidden rounded-t-[136px] rounded-b-xl aspect-[3/4] relative">
+<img alt="Holy Kaaba surrounded by worshippers during sunset prayers" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwNwhLtS5LvtVx1GIKw2-WOK7N2G4XuJKrfrFCTwnhZkK3p76UWECRLzz_sPDV4vfAZ0s32l8wLue3uVprQy2GGq08hNX-UTUyKWtkw9vF_pSrEDz3lBQJUE3pzqGFzqROj759RqZzTUHMklmqmiDRY5xo6YMe6tiKGzerKjM3e935lvemN82FnFCL5S8sINDb6zUA7A8pZgklmwPf1v1OV2YgzxHLWwx39ed-F1k"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary-container via-transparent to-transparent"></div>
+<!-- Floating Pill Over Kaaba -->
+<div class="absolute bottom-6 left-6 right-6 p-space-md rounded-xl bg-surface-container-lowest/20 backdrop-blur-md text-on-primary shadow-lg border border-white/10">
+<p class="font-headline-sm text-headline-sm font-bold leading-tight">Hajj 1446 AH / 2025</p>
+<p class="font-label-sm text-label-sm text-surface-container-low mt-1">Official Ministry of Religious Affairs (Pakistan) Accredited Agency</p>
+</div>
+</div>
+</div>
+<!-- Decorative Floating Stamp -->
+<div class="animate-float-gentle absolute -top-6 -right-6 w-24 h-24 rounded-full bg-surface-container-lowest/10 backdrop-blur-md p-2 flex flex-col items-center justify-center text-center shadow-lg border border-tertiary-fixed/40">
+<span class="material-symbols-outlined text-tertiary-fixed text-[24px]">verified</span>
+<span class="font-label-sm text-label-sm text-tertiary-fixed font-bold leading-tight mt-1">DTS #4192 Lic.</span>
+</div>
+</div>
+<!-- Right: Narrative & Inclusions -->
+<div class="lg:col-span-7 flex flex-col gap-space-md reveal-init reveal-stagger-2">
+<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-lowest/10 w-fit text-tertiary-fixed font-label-sm text-label-sm uppercase tracking-widest font-semibold border border-tertiary-fixed/20">
+            Sacred Duty &amp; Supreme Care
+          </div>
+<h2 class="font-display-lg text-display-lg md:text-[50px] md:leading-[58px] font-extrabold text-on-primary">
+            A Journey of Faith, Dignity &amp; Absolute Comfort
+          </h2>
+<p class="font-body-lg text-body-lg text-surface-container-low leading-relaxed">
+            Performing Hajj is a transformative milestone that demands flawless ground logistics and unwavering spiritual focus. Chal Madina curates a completely stress-free atmosphere with dedicated non-shifting schemes, VIP Maktab air-conditioned camp setups at Mina, and experienced Islamic scholars accompanying every group from Karachi.
+          </p>
+<!-- Feature Bullets Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md pt-space-xs">
+<div class="flex items-start gap-space-sm p-3 rounded-lg hover:bg-white/5 transition-colors">
+<div class="w-8 h-8 rounded-full bg-secondary/30 flex items-center justify-center text-secondary-fixed shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+</div>
+<div>
+<h4 class="font-title-lg text-title-lg text-on-primary font-semibold">VIP Mina &amp; Arafat Tents</h4>
+<p class="font-body-md text-body-md text-on-primary-container">European gypsum-partitioned AC camps with sofa-beds and 24/7 dining.</p>
+</div>
+</div>
+<div class="flex items-start gap-space-sm p-3 rounded-lg hover:bg-white/5 transition-colors">
+<div class="w-8 h-8 rounded-full bg-secondary/30 flex items-center justify-center text-secondary-fixed shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+</div>
+<div>
+<h4 class="font-title-lg text-title-lg text-on-primary font-semibold">Direct Religious Scholars</h4>
+<p class="font-body-md text-body-md text-on-primary-container">Renowned Karachi Ulama guiding Manasik step-by-step with empathy.</p>
+</div>
+</div>
+<div class="flex items-start gap-space-sm p-3 rounded-lg hover:bg-white/5 transition-colors">
+<div class="w-8 h-8 rounded-full bg-secondary/30 flex items-center justify-center text-secondary-fixed shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+</div>
+<div>
+<h4 class="font-title-lg text-title-lg text-on-primary font-semibold">Private Medical Team</h4>
+<p class="font-body-md text-body-md text-on-primary-container">On-call certified Pakistani doctors and emergency medicines on site.</p>
+</div>
+</div>
+<div class="flex items-start gap-space-sm p-3 rounded-lg hover:bg-white/5 transition-colors">
+<div class="w-8 h-8 rounded-full bg-secondary/30 flex items-center justify-center text-secondary-fixed shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+</div>
+<div>
+<h4 class="font-title-lg text-title-lg text-on-primary font-semibold">Haramain High-Speed Train</h4>
+<p class="font-body-md text-body-md text-on-primary-container">First-class bullet train vouchers between Makkah and Madinah stations.</p>
+</div>
+</div>
+</div>
+<!-- CTAs -->
+<div class="flex flex-wrap items-center gap-space-md pt-space-md">
+<a class="btn-shimmer cta-glow-pulse px-space-xl py-4 rounded-full bg-secondary text-on-secondary font-label-lg text-label-lg hover:bg-on-secondary-fixed-variant transition-all shadow-lg flex items-center gap-2 hover:-translate-y-1 active:translate-y-0" href="https://wa.me/922134567890?text=Salam,%20I%20would%20like%20to%20inquire%20about%20Hajj%202025%20Services" target="_blank">
+<span class="material-symbols-outlined text-[20px]">how_to_reg</span>
+<span>Register for Hajj 2025</span>
+</a>
+<a class="btn-shimmer px-space-lg py-4 rounded-full bg-surface-container-lowest/10 backdrop-blur-md text-tertiary-fixed font-label-lg text-label-lg hover:bg-surface-container-lowest/20 transition-all flex items-center gap-2 border border-tertiary-fixed/30 hover:-translate-y-1 active:translate-y-0" href="#">
+<span class="material-symbols-outlined text-[20px]">download</span>
+<span>Download Hajj 2025 Dossier (PDF)</span>
+</a>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 6. ZIYARAT DESTINATIONS (Walk Through Islamic History) -->
+<section class="max-w-7xl mx-auto px-gutter w-full py-space-xl">
+<div class="reveal-init text-center max-w-3xl mx-auto mb-space-xl flex flex-col items-center gap-space-xs">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-secondary font-label-sm text-label-sm uppercase tracking-wider font-semibold">
+        Sacred Historic Landmarks
+      </div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface font-bold">
+        Walk Through the Footsteps of Prophetic History
+      </h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant">
+        Our curated Ziyarat itineraries include historical context lectures, comfortable private AC coasters, and verified authentic narration.
+      </p>
+</div>
+<!-- Ziyarat Horizontal Cards Carousel / Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-space-md">
+<!-- Spot 1: Rawdah & Nabawi -->
+<div class="tilt-card reveal-init reveal-stagger-1 rounded-xl overflow-hidden bg-surface-container-lowest shadow-md flex flex-col group border border-transparent hover:border-secondary/20 cursor-pointer">
+<div class="relative h-48 overflow-hidden">
+<img alt="Masjid an-Nabawi courtyard and the iconic Green Dome in Madinah" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" src="https://lh3.googleusercontent.com/aida-public/AB6AXuABmQYA283PZ95WSfzqEAFeSY2Zj5ED8YAJ_XRu1goa60S8VIB6qFUD0gdT1qVTPNhSp3Jua6Yo8OY1bKNoM31z314sMeuG0_L5cIdG1f5CduyPxyNM5wZ-cktak88BpsCC7pSF0JrkX48AIUiHj_M3SZN18gzm_w3HgGHUMsLy9-7GJemHzO1W0dzD3g7vOvDGcVONgwXEwF9CscFcmTh7ctWsVODIq4JXfyss91I"/>
+<span class="absolute top-3 left-3 px-2 py-0.5 rounded-full bg-secondary text-on-secondary font-label-sm text-[11px] font-semibold group-hover:scale-105 transition-transform">Madinah</span>
+</div>
+<div class="p-space-md flex flex-col gap-1">
+<h4 class="font-title-lg text-title-lg text-on-surface font-bold group-hover:text-secondary transition-colors">Rawdah ash-Sharifah</h4>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2 text-sm">
+            The Garden of Paradise and resting sanctuary of Prophet Muhammad ﷺ. Guaranteed Nusuk app appointment assistance.
+          </p>
+</div>
+</div>
+<!-- Spot 2: Jabal al Noor / Cave of Hira -->
+<div class="tilt-card reveal-init reveal-stagger-2 rounded-xl overflow-hidden bg-surface-container-lowest shadow-md flex flex-col group border border-transparent hover:border-secondary/20 cursor-pointer">
+<div class="relative h-48 overflow-hidden">
+<img alt="Mountain ridges surrounding Makkah including Jabal al-Noor at sunset" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBnK8dgrOLECgHfAtdOT9Q3X1JpCDkpoz-_fOnwtxEgIl-zj3ng4sm6wM1cVIUFtFhS5gPDe8dNB8-W-f5VSZEQjbGTCU1yw5mUn9S5RrIeycpS8xlBadtIWplLBwBeD1ovCwlFdUvuFp1q90V6R2mqWZSonoyB_44uvcyi_XntEJ5XuyXsnR__zrtsaavt7ulKMEQdMwQbRNYvl3RNbbP0Mai9ZcBGRXBUdeBdSLg"/>
+<span class="absolute top-3 left-3 px-2 py-0.5 rounded-full bg-primary-container text-on-primary font-label-sm text-[11px] font-semibold group-hover:scale-105 transition-transform">Makkah</span>
+</div>
+<div class="p-space-md flex flex-col gap-1">
+<h4 class="font-title-lg text-title-lg text-on-surface font-bold group-hover:text-secondary transition-colors">Ghar Hira (Jabal al-Noor)</h4>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2 text-sm">
+            The peak of the first Divine Revelation (Surah Al-Alaq). Accessible base tours and dawn hiking groups.
+          </p>
+</div>
+</div>
+<!-- Spot 3: Mount Uhud -->
+<div class="tilt-card reveal-init reveal-stagger-3 rounded-xl overflow-hidden bg-surface-container-lowest shadow-md flex flex-col group border border-transparent hover:border-secondary/20 cursor-pointer">
+<div class="relative h-48 overflow-hidden">
+<img alt="Historic landscape and mountain ranges of Mount Uhud and Martyrs Cemetery in Madinah" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD0S4930R7-5OpxOgvr5AZDrY7VVRsu6MpOfKou3dj9cBbMQNRnqUE0iR2zvNYHKjj34ngN-J1qlHC6kl-k80RtOwHG5M_scM2iGqfxw04ofOw88DFCI7czy0HTNcWE7xZyySFSWsX3jpQtLZTqZp9RMRo5lwyLL6zq-vps92KQ693eu4Ic9r4IODzaENvOxaP0htncW5Be-u3V2gqtkO7B1hMH2HpdSzb8P8mA7mc"/>
+<span class="absolute top-3 left-3 px-2 py-0.5 rounded-full bg-secondary text-on-secondary font-label-sm text-[11px] font-semibold group-hover:scale-105 transition-transform">Madinah</span>
+</div>
+<div class="p-space-md flex flex-col gap-1">
+<h4 class="font-title-lg text-title-lg text-on-surface font-bold group-hover:text-secondary transition-colors">Mount Uhud &amp; Shuhada</h4>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2 text-sm">
+            Resting site of Sayyiduna Hamza (RA) and the brave martyrs of the Battle of Uhud with certified historians.
+          </p>
+</div>
+</div>
+<!-- Spot 4: Masjid Quba -->
+<div class="tilt-card reveal-init reveal-stagger-4 rounded-xl overflow-hidden bg-surface-container-lowest shadow-md flex flex-col group border border-transparent hover:border-secondary/20 cursor-pointer">
+<div class="relative h-48 overflow-hidden">
+<img alt="White domes and palm trees of Masjid Quba in Madinah" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDUr2oSVZ2CmvifBG_-YbzlowDP2muEOvAwzEPectb-t_iiFJy6NRTUL5qnfFwQaU_j3Ho-KDGSWpRiUaAsYFkpAAQIv8iMpQQGyjNtpTsCkWRt1g4SSprBV2SXtTmpsJMOkpnFQvPShdJHW_kQztk7fpDzevhMf2FMc2UlxnqswIsOJ_BEmEHGIjj9RJS2y4UlzsjkJBC7JTTZTgGv4RHFIfhVvnvOOp9CAx9myK4"/>
+<span class="absolute top-3 left-3 px-2 py-0.5 rounded-full bg-secondary text-on-secondary font-label-sm text-[11px] font-semibold group-hover:scale-105 transition-transform">Madinah</span>
+</div>
+<div class="p-space-md flex flex-col gap-1">
+<h4 class="font-title-lg text-title-lg text-on-surface font-bold group-hover:text-secondary transition-colors">Masjid Quba</h4>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2 text-sm">
+            The first mosque built in Islam. Offering 2 rakahs here carries the spiritual reward equal to an entire Umrah.
+          </p>
+</div>
+</div>
+<!-- Spot 5: Taif Excursion -->
+<div class="tilt-card reveal-init reveal-stagger-5 rounded-xl overflow-hidden bg-surface-container-lowest shadow-md flex flex-col group border border-transparent hover:border-secondary/20 cursor-pointer">
+<div class="relative h-48 overflow-hidden">
+<img alt="Scenic mountainous highway and fragrant rose gardens of Taif" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCUm0U-6xdF-ura4QPU4oO6OhTyrk4IZbWmXTOAeF6qfrfPmX55joEw7atLmuuzyJ6sFWOPX25pUpsD2cTS1ls1Ppg0aevZdfCsplkjvWhWmj7HLeB3o2_tp331unFVyhS72EnaDD6jPuiUxJwY94ExMJTwiFZGSOp-zugTZOWnBh3eu1VRhbSLNo3kkImzF4Bp5oLTjdOS3GSl5H-arq1X0I7En4BPU_NKjLrHk00"/>
+<span class="absolute top-3 left-3 px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary font-label-sm text-[11px] font-semibold group-hover:scale-105 transition-transform">Taif</span>
+</div>
+<div class="p-space-md flex flex-col gap-1">
+<h4 class="font-title-lg text-title-lg text-on-surface font-bold group-hover:text-secondary transition-colors">Historic Taif Valley</h4>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2 text-sm">
+            Masjid Addas, the fragrant rose distilleries of the mountains, and cooler mountain heights 1,800m above sea level.
+          </p>
+</div>
+</div>
+</div>
+</section>
+<!-- 7. WHY CHOOSE CHAL MADINA (Bento Grid Architecture) -->
+<section class="max-w-7xl mx-auto px-gutter w-full py-space-xl">
+<div class="reveal-init flex flex-col md:flex-row md:items-end justify-between gap-space-md mb-space-xl">
+<div class="flex flex-col gap-space-xs">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container w-fit text-secondary font-label-sm text-label-sm uppercase tracking-wider font-semibold">
+          Karachi's Trusted Agency
+        </div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface font-bold">
+          Why Discerning Pilgrims Choose Chal Madina
+        </h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-md">
+        Operating out of Main Shahrah-e-Faisal, Karachi with on-ground executive coordinators stationed throughout the Holy Cities.
+      </p>
+</div>
+<!-- Bento Grid Container -->
+<div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-12 gap-space-md">
+<!-- Bento 1: Experience Big Metric (4 cols) -->
+<div class="reveal-init reveal-stagger-1 lg:col-span-4 rounded-2xl bg-primary-container text-on-primary p-space-xl flex flex-col justify-between shadow-xl relative overflow-hidden group hover:shadow-2xl transition-all">
+<div class="relative z-10 flex flex-col gap-2">
+<span class="font-label-sm text-label-sm text-tertiary-fixed uppercase tracking-widest font-semibold">Heritage &amp; Trust</span>
+<div class="font-display-lg text-display-lg text-secondary-fixed font-black counter-val" data-suffix="+" data-target="18">18+</div>
+<h4 class="font-headline-sm text-headline-sm font-bold text-on-primary">Years of Sacred Service</h4>
+<p class="font-body-md text-body-md text-on-primary-container leading-relaxed">
+            Founded with a solemn mission to serve the Guests of Ar-Rahman with uncompromised transparency and devotion.
+          </p>
+</div>
+<div class="relative z-10 pt-space-lg flex items-center gap-space-sm border-t border-surface-container-highest/10">
+<span class="material-symbols-outlined text-secondary-fixed text-[28px] group-hover:rotate-12 transition-transform">verified</span>
+<span class="font-label-sm text-label-sm text-surface-container-low font-semibold">Accredited by Ministry of Hajj &amp; Umrah, KSA</span>
+</div>
+<!-- Decorative Glow -->
+<div class="absolute -right-16 -top-16 w-48 h-48 bg-secondary/30 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform duration-700"></div>
+</div>
+<!-- Bento 2: 24/7 Dedicated Ground Assistance (8 cols) -->
+<div class="reveal-init reveal-stagger-2 lg:col-span-8 rounded-2xl bg-surface-container-lowest p-space-xl flex flex-col justify-between shadow-md relative overflow-hidden group border border-transparent hover:border-secondary/20 hover:shadow-xl transition-all">
+<div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-space-md mb-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-secondary group-hover:bg-secondary group-hover:text-on-secondary transition-colors duration-300">
+<span class="material-symbols-outlined text-[28px]">support_agent</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">24/7 Bilingual Ground Assistance</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">Urdu, English, and Arabic speaking ground teams stationed in Makkah &amp; Madinah.</p>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm font-bold shrink-0 shadow-sm">
+            Real-time Response
+          </span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-space-md pt-space-xs">
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-1 hover:bg-surface-container-high/60 transition-colors">
+<span class="font-headline-sm text-headline-sm text-secondary font-black counter-val" data-suffix="+" data-target="25000">25,000+</span>
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">Blessed Pilgrims</span>
+<span class="font-body-md text-body-md text-on-surface-variant text-xs">Guided seamlessly over two decades.</span>
+</div>
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-1 hover:bg-surface-container-high/60 transition-colors">
+<span class="font-headline-sm text-headline-sm text-secondary font-black counter-val" data-decimal="1" data-suffix="%" data-target="99.8">99.8%</span>
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">Visa Success Rate</span>
+<span class="font-body-md text-body-md text-on-surface-variant text-xs">Direct API link with Saudi eVisa portal.</span>
+</div>
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-1 hover:bg-surface-container-high/60 transition-colors">
+<span class="font-headline-sm text-headline-sm text-secondary font-black counter-val" data-suffix="%" data-target="100">100%</span>
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">Haram Frontline</span>
+<span class="font-body-md text-body-md text-on-surface-variant text-xs">Guaranteed walking proximity options.</span>
+</div>
+</div>
+<!-- Inline Live Support Desk Indicator -->
+<div class="mt-space-md pt-space-md flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm border-t border-surface-container">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary animate-pulse"></span>
+<span>Ground Command Desk active right now at Clock Tower &amp; Central Madinah</span>
+</div>
+<span class="font-semibold text-secondary hover:underline cursor-pointer">Dial: +966 50 123 4567</span>
+</div>
+</div>
+<!-- Bento 3: Private Executive Fleet (6 cols) -->
+<div class="reveal-init reveal-stagger-3 lg:col-span-6 rounded-2xl bg-surface-container-lowest p-space-lg shadow-md flex flex-col justify-between border border-transparent hover:border-secondary/20 hover:shadow-xl transition-all duration-300 group">
+<div class="flex items-start gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-secondary shrink-0 group-hover:bg-secondary group-hover:text-on-secondary transition-colors duration-300">
+<span class="material-symbols-outlined text-[28px]">directions_bus</span>
+</div>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold group-hover:text-secondary transition-colors">Executive Transport Fleet</h4>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">
+              Never wait in long airport queues. Our private fleet includes 2024 model GMC Yukons, Toyota HiAce Grand Cabins, and luxury Mercedes buses with chilled refreshments and prayer luggage space.
+            </p>
+</div>
+</div>
+<div class="mt-space-md flex items-center gap-space-sm flex-wrap">
+<span class="px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface hover:bg-secondary hover:text-on-secondary transition-colors cursor-default">Private GMC Yukon</span>
+<span class="px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface hover:bg-secondary hover:text-on-secondary transition-colors cursor-default">VIP 50-Seater Coaches</span>
+<span class="px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface hover:bg-secondary hover:text-on-secondary transition-colors cursor-default">Inter-City Haramain Express</span>
+</div>
+</div>
+<!-- Bento 4: Direct Flight Allocations (6 cols) -->
+<div class="reveal-init reveal-stagger-4 lg:col-span-6 rounded-2xl bg-surface-container-lowest p-space-lg shadow-md flex flex-col justify-between border border-transparent hover:border-secondary/20 hover:shadow-xl transition-all duration-300 group">
+<div class="flex items-start gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-secondary shrink-0 group-hover:bg-secondary group-hover:text-on-secondary transition-colors duration-300">
+<span class="material-symbols-outlined text-[28px]">connecting_airports</span>
+</div>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold group-hover:text-secondary transition-colors">Direct Flights From Karachi</h4>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">
+              Confirmed pre-allocated seats on Saudia and PIA direct to Jeddah &amp; Prince Mohammad bin Abdulaziz Airport Madinah. No chaotic multi-stop layovers for families and senior citizens.
+            </p>
+</div>
+</div>
+<div class="mt-space-md flex items-center gap-space-sm flex-wrap">
+<span class="px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface hover:bg-secondary hover:text-on-secondary transition-colors cursor-default">Direct SV821 KHI → JED</span>
+<span class="px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface hover:bg-secondary hover:text-on-secondary transition-colors cursor-default">Direct SV707 KHI → MED</span>
+<span class="px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface hover:bg-secondary hover:text-on-secondary transition-colors cursor-default">Free 2x 23kg Luggage + Zamzam</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 8. AIRLINE PARTNERS (Horizontal Credibility Strip) -->
+<section class="w-full bg-surface-container-lowest py-space-xl">
+<div class="max-w-7xl mx-auto px-gutter flex flex-col items-center">
+<span class="reveal-init font-label-sm text-label-sm uppercase tracking-widest text-on-surface-variant font-semibold text-center mb-space-lg">
+        Trusted Airline Partners With Direct Karachi Departures
+      </span>
+<!-- Airline Brands Grid -->
+<div class="w-full grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-space-md items-center justify-center">
+<div class="reveal-init reveal-stagger-1 flex items-center justify-center p-space-sm bg-surface-container-low rounded-lg grayscale hover:grayscale-0 transition-all duration-300 opacity-80 hover:opacity-100 h-16 hover:-translate-y-1 hover:shadow-md cursor-pointer border border-transparent hover:border-secondary/20">
+<span class="font-headline-sm text-headline-sm font-extrabold tracking-tighter text-on-surface">SAUDIA</span>
+</div>
+<div class="reveal-init reveal-stagger-2 flex items-center justify-center p-space-sm bg-surface-container-low rounded-lg grayscale hover:grayscale-0 transition-all duration-300 opacity-80 hover:opacity-100 h-16 hover:-translate-y-1 hover:shadow-md cursor-pointer border border-transparent hover:border-secondary/20">
+<span class="font-headline-sm text-headline-sm font-extrabold tracking-tighter text-on-surface">Emirates</span>
+</div>
+<div class="reveal-init reveal-stagger-3 flex items-center justify-center p-space-sm bg-surface-container-low rounded-lg grayscale hover:grayscale-0 transition-all duration-300 opacity-80 hover:opacity-100 h-16 hover:-translate-y-1 hover:shadow-md cursor-pointer border border-transparent hover:border-secondary/20">
+<span class="font-headline-sm text-headline-sm font-extrabold tracking-tighter text-on-surface">PIA</span>
+</div>
+<div class="reveal-init reveal-stagger-4 flex items-center justify-center p-space-sm bg-surface-container-low rounded-lg grayscale hover:grayscale-0 transition-all duration-300 opacity-80 hover:opacity-100 h-16 hover:-translate-y-1 hover:shadow-md cursor-pointer border border-transparent hover:border-secondary/20">
+<span class="font-headline-sm text-headline-sm font-extrabold tracking-tighter text-on-surface">Qatar</span>
+</div>
+<div class="reveal-init reveal-stagger-1 flex items-center justify-center p-space-sm bg-surface-container-low rounded-lg grayscale hover:grayscale-0 transition-all duration-300 opacity-80 hover:opacity-100 h-16 hover:-translate-y-1 hover:shadow-md cursor-pointer border border-transparent hover:border-secondary/20">
+<span class="font-headline-sm text-headline-sm font-extrabold tracking-tighter text-on-surface">Gulf Air</span>
+</div>
+<div class="reveal-init reveal-stagger-2 flex items-center justify-center p-space-sm bg-surface-container-low rounded-lg grayscale hover:grayscale-0 transition-all duration-300 opacity-80 hover:opacity-100 h-16 hover:-translate-y-1 hover:shadow-md cursor-pointer border border-transparent hover:border-secondary/20">
+<span class="font-headline-sm text-headline-sm font-extrabold tracking-tighter text-on-surface">AirSial</span>
+</div>
+<div class="reveal-init reveal-stagger-3 flex items-center justify-center p-space-sm bg-surface-container-low rounded-lg grayscale hover:grayscale-0 transition-all duration-300 opacity-80 hover:opacity-100 h-16 hover:-translate-y-1 hover:shadow-md cursor-pointer border border-transparent hover:border-secondary/20">
+<span class="font-headline-sm text-headline-sm font-extrabold tracking-tighter text-on-surface">flynas</span>
+</div>
+<div class="reveal-init reveal-stagger-4 flex items-center justify-center p-space-sm bg-surface-container-low rounded-lg grayscale hover:grayscale-0 transition-all duration-300 opacity-80 hover:opacity-100 h-16 hover:-translate-y-1 hover:shadow-md cursor-pointer border border-transparent hover:border-secondary/20">
+<span class="font-headline-sm text-headline-sm font-extrabold tracking-tighter text-on-surface">Fly Jinnah</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 9. VERIFIED PILGRIM EXPERIENCES (Authentic Testimonials) -->
+<section class="max-w-7xl mx-auto px-gutter w-full py-space-xl">
+<div class="reveal-init text-center max-w-3xl mx-auto mb-space-xl flex flex-col items-center gap-space-xs">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-secondary font-label-sm text-label-sm uppercase tracking-wider font-semibold">
+        Sanctified Reflections
+      </div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface font-bold">
+        Words of Gratitude From Our Blessed Pilgrims
+      </h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant">
+        Every family we serve becomes part of the Chal Madina family. Here is what pilgrims from Karachi have shared about their spiritual journey.
+      </p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+<!-- Review 1 -->
+<div class="reveal-init reveal-stagger-1 p-space-xl rounded-2xl bg-surface-container-lowest shadow-md flex flex-col justify-between gap-space-md border-t-4 border-secondary hover:-translate-y-2 hover:shadow-2xl transition-all duration-300 group">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center gap-1 text-tertiary">
+<span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface italic leading-relaxed">
+            "Alhamdulillah, travelling with Chal Madina for Umrah with my elderly mother was a blessing. From wheelchair assistance at Jeddah to hotel check-in at the Clock Tower, their representative Br. Tariq stayed with us at every hour. No hidden fees, pure integrity."
+          </p>
+</div>
+<div class="flex items-center gap-space-sm pt-space-xs">
+<div class="w-11 h-11 rounded-full bg-surface-container flex items-center justify-center font-headline-sm text-headline-sm text-secondary font-bold group-hover:bg-secondary group-hover:text-on-secondary transition-colors">
+            MS
+          </div>
+<div>
+<h5 class="font-title-lg text-title-lg text-on-surface font-bold">Muhammad Salman &amp; Family</h5>
+<span class="font-label-sm text-label-sm text-on-surface-variant">DHA Phase 6, Karachi • Executive Umrah</span>
+</div>
+</div>
+</div>
+<!-- Review 2 -->
+<div class="reveal-init reveal-stagger-2 p-space-xl rounded-2xl bg-surface-container-lowest shadow-md flex flex-col justify-between gap-space-md border-t-4 border-secondary hover:-translate-y-2 hover:shadow-2xl transition-all duration-300 group">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center gap-1 text-tertiary">
+<span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface italic leading-relaxed">
+            "Our Hajj group experience with Chal Madina was remarkably peaceful. The Mina European tents were clean and comfortable, but most importantly, the religious guidance by Mufti Sahib gave our worship profound depth. JazakAllah Khair."
+          </p>
+</div>
+<div class="flex items-center gap-space-sm pt-space-xs">
+<div class="w-11 h-11 rounded-full bg-surface-container flex items-center justify-center font-headline-sm text-headline-sm text-secondary font-bold group-hover:bg-secondary group-hover:text-on-secondary transition-colors">
+            RA
+          </div>
+<div>
+<h5 class="font-title-lg text-title-lg text-on-surface font-bold">Dr. Rehan Ansari</h5>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Clifton Block 4, Karachi • Hajj 1445 AH</span>
+</div>
+</div>
+</div>
+<!-- Review 3 -->
+<div class="reveal-init reveal-stagger-3 p-space-xl rounded-2xl bg-surface-container-lowest shadow-md flex flex-col justify-between gap-space-md border-t-4 border-secondary hover:-translate-y-2 hover:shadow-2xl transition-all duration-300 group">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center gap-1 text-tertiary">
+<span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface italic leading-relaxed">
+            "Madinah hotel Anwar Al Madinah was literally 2 minutes from Bab-e-Salam! My children performed all prayers inside the mosque with ease. Chal Madina's Karachi Shahrah-e-Faisal office made the entire visa and flight arrangement within 48 hours."
+          </p>
+</div>
+<div class="flex items-center gap-space-sm pt-space-xs">
+<div class="w-11 h-11 rounded-full bg-surface-container flex items-center justify-center font-headline-sm text-headline-sm text-secondary font-bold group-hover:bg-secondary group-hover:text-on-secondary transition-colors">
+            FB
+          </div>
+<div>
+<h5 class="font-title-lg text-title-lg text-on-surface font-bold">Farzana Bukhari</h5>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Gulshan-e-Iqbal, Karachi • Family Umrah</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 10. EDITORIAL INSTAGRAM GALLERY (Spiritual Moments in the Harams) -->
+<section class="max-w-7xl mx-auto px-gutter w-full py-space-xl">
+<div class="reveal-init flex flex-col md:flex-row md:items-end justify-between gap-space-md mb-space-lg">
+<div>
+<span class="font-label-sm text-label-sm text-secondary uppercase tracking-widest font-semibold">Live From Makkah &amp; Madinah</span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface font-bold mt-1">
+          Moments of Tranquility &amp; Devotion
+        </h2>
+</div>
+<a class="inline-flex items-center gap-space-xs px-space-md py-2.5 rounded-full bg-surface-container text-on-surface font-label-lg text-label-lg hover:bg-surface-container-high transition-all hover:scale-105" href="https://instagram.com" target="_blank">
+<span class="material-symbols-outlined text-[18px]">photo_camera</span>
+<span>Follow @chalmadinatravelandtours</span>
+</a>
+</div>
+<!-- Gallery Grid -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-space-md">
+<!-- Media 1: Sunset Madinah -->
+<div class="reveal-init reveal-stagger-1 relative rounded-xl overflow-hidden aspect-square group shadow-sm cursor-pointer">
+<img alt="Breathtaking golden sunset behind the minarets of Masjid an-Nabawi in Madinah" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBrW9XPkYN9Wos4TfMQIbYeGQg7SRxPnYaGabi7oVQY_jYNGDbjlsXHGE1KuvzDW803TyIQ1V9MHhPcbLW9ncjB29FPYlYMmi17B5PTtFv-umC7kVycYFHFSVKiJP6BdBAAt-WGSd43_gTdlG1QSly_jU1Sq0kgkmGTddWH0ACnqMQUlY4QSjx9ijFzdV2hE-3cUEzDHdi9WFoTiH9ooYD5LOgf97VV6Dw7pT1TYkk"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary-container/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-space-md flex flex-col justify-end text-on-primary">
+<span class="font-label-sm text-label-sm text-secondary-fixed">Madinah Munawwarah</span>
+<p class="font-title-lg text-title-lg font-semibold leading-tight">Sunset over the Holy Courtyard</p>
+</div>
+</div>
+<!-- Media 2: Holy Kaaba Tawaf -->
+<div class="reveal-init reveal-stagger-2 relative rounded-xl overflow-hidden aspect-square group shadow-sm cursor-pointer">
+<img alt="Crowds of faithful performing Tawaf around the Holy Kaaba in Mataf during twilight" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB-y0oA_fZi91pjzqX4jVYi0Ppnk34Hnv1P8dhcTHNy7YEBqmdbYX4WnuXeYjGxmR9UYp_7769NoQOp_0Ujw6fszPYaXPJ7Lr9GLxj4OMF10D7PAv4jC9Pdz0fbONJR2w5IhaloX_sjNJLuA8L-6rOj8B2l4Gnqzzzt-HPP2lC-7iSeLA4nSIgvjKW9HmNC1sqJta9ioUj0rog9ely0zvd58xHqQFUJ7ta0c0O8OpA"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary-container/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-space-md flex flex-col justify-end text-on-primary">
+<span class="font-label-sm text-label-sm text-secondary-fixed">Makkah Mukarramah</span>
+<p class="font-title-lg text-title-lg font-semibold leading-tight">Peaceful Tawaf during Isha</p>
+</div>
+</div>
+<!-- Media 3: Rawdah Courtyard Reflection -->
+<div class="reveal-init reveal-stagger-3 relative rounded-xl overflow-hidden aspect-square group shadow-sm cursor-pointer">
+<img alt="Marble floors and illuminated architectural arches of the Holy Harams" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB0x3Srd8_YSqsnXba4MJzK9FsBmutVE-NvMV4ORlE2OZBPR6KH2aSvnKmMpSOxtk2emMhJzGaPDXrG9h3nQb_B2rQgcqM7Sz4dPYN4ev8r55YsQzqT_kxcCQwSR0lRuPZzQWsxXwZMm06oYuq_pZCW8FPgqeKzM39XdA_yPXhlxZ-s7ffmImHtivtRiPLabOPK0YOQhlHuLXvsBv4FpsG6T02mxBa8wMrovO6sTuA"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary-container/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-space-md flex flex-col justify-end text-on-primary">
+<span class="font-label-sm text-label-sm text-secondary-fixed">Spiritual Reflection</span>
+<p class="font-title-lg text-title-lg font-semibold leading-tight">White Marble Shaded Plazas</p>
+</div>
+</div>
+<!-- Media 4: Group Departure Karachi Airport -->
+<div class="reveal-init reveal-stagger-4 relative rounded-xl overflow-hidden aspect-square group shadow-sm cursor-pointer">
+<img alt="Pilgrims dressed in pristine white Ihram gathering together with smiles" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBy2XHuqwDS_SuLos6fhCic38EDIVNaYfCJaQKTZoze_Ko6LTTIjBwgK5heNwRy2Pdky3A0q6egJ0eZrKAjd4p0_aeVs27t_uzdlNmKuxATX0_IQsu9Krn_Z-IS2-UbaXJlBIVFjvVCLGAxPqawaVmH8zG_EvVRa3pTqC4CFlJW1Bt7RwRDcajphToLaz2FML00E9UAxYM1ASvAmrXKHRBQ-GW1H6fhwO_SPC9GGlE"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary-container/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-space-md flex flex-col justify-end text-on-primary">
+<span class="font-label-sm text-label-sm text-secondary-fixed">Karachi Jinnah Terminal</span>
+<p class="font-title-lg text-title-lg font-semibold leading-tight">Blessed Send-off for Group #48</p>
+</div>
+</div>
+</div>
+</section>
+<!-- 11. CONTACT & BESPOKE INQUIRY CTA (Karachi Head Office Showcase) -->
+<section class="w-full bg-gradient-to-r from-primary-container via-[#07241d] to-primary-container text-on-primary py-20 relative overflow-hidden" id="contact-banner">
+<!-- Intricate Islamic Geometry Watermark -->
+<div class="absolute right-0 top-0 bottom-0 w-1/2 opacity-10 pointer-events-none flex items-center justify-center">
+<svg fill="none" height="480" stroke="currentColor" viewbox="0 0 100 100" width="480">
+<circle cx="50" cy="50" r="45" stroke-width="0.5"></circle>
+<circle cx="50" cy="50" r="30" stroke-width="0.5"></circle>
+<path d="M50 5 L50 95 M5 50 L95 50 M18 18 L82 82 M18 82 L82 18" stroke-width="0.5"></path>
+</svg>
+</div>
+<div class="max-w-7xl mx-auto px-gutter relative z-10">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
+<!-- Call to Action Text -->
+<div class="reveal-init lg:col-span-7 flex flex-col gap-space-sm">
+<span class="font-label-sm text-label-sm text-secondary-fixed uppercase tracking-widest font-semibold">Visit Our Karachi Concierge Desk</span>
+<h2 class="font-display-lg text-display-lg font-extrabold text-on-primary leading-tight">
+            Let's Plan Your Sacred Journey Together
+          </h2>
+<p class="font-body-lg text-body-lg text-surface-container-low max-w-xl">
+            Whether you seek an intimate VIP Umrah for two, an extended family suite, or registration for the blessed Hajj, our experienced consultants are ready to tailor every detail.
+          </p>
+<div class="flex flex-wrap items-center gap-space-md pt-space-md">
+<a class="btn-shimmer cta-glow-pulse px-space-xl py-4 rounded-full bg-secondary hover:bg-on-secondary-fixed-variant text-on-secondary font-label-lg text-label-lg flex items-center gap-2 shadow-xl transition-all hover:-translate-y-1 active:translate-y-0" href="https://wa.me/922134567890?text=Salam,%20I%20would%20like%20to%20consult%20regarding%20pilgrimage%20packages" target="_blank">
+<span class="material-symbols-outlined text-[22px]">chat</span>
+<span>Connect on WhatsApp</span>
+</a>
+<a class="btn-shimmer px-space-xl py-4 rounded-full bg-surface-container-lowest/15 hover:bg-surface-container-lowest/25 backdrop-blur-md text-on-primary font-label-lg text-label-lg flex items-center gap-2 transition-all border border-surface-container-lowest/20 hover:-translate-y-1 active:translate-y-0" href="tel:+922134567890">
+<span class="material-symbols-outlined text-[20px]">call</span>
+<span>+92 21 3456 7890</span>
+</a>
+</div>
+</div>
+<!-- Office Address / Hours Card -->
+<div class="reveal-init reveal-stagger-2 lg:col-span-5">
+<div class="p-space-xl rounded-2xl bg-surface-container-lowest/10 backdrop-blur-xl border border-surface-container-highest/20 text-on-primary shadow-2xl flex flex-col gap-space-md hover:border-secondary/40 transition-colors">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-full bg-secondary flex items-center justify-center text-on-secondary">
+<span class="material-symbols-outlined text-[22px]">apartment</span>
+</div>
+<div>
+<h4 class="font-title-lg text-title-lg font-bold">Executive Office Karachi</h4>
+<p class="font-label-sm text-label-sm text-secondary-fixed">Chal Madina Travel &amp; Tours Pvt. Ltd.</p>
+</div>
+</div>
+<div class="flex flex-col gap-space-sm font-body-md text-body-md text-surface-container-low">
+<div class="flex items-start gap-space-xs">
+<span class="material-symbols-outlined text-secondary-fixed text-[20px] shrink-0 mt-0.5">location_on</span>
+<span>Suite 402, Executive Heights, Main Shahrah-e-Faisal (near Nursery), Karachi, Pakistan</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary-fixed text-[20px] shrink-0">schedule</span>
+<span>Monday – Saturday: 10:00 AM – 8:00 PM PKT</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary-fixed text-[20px] shrink-0">mail</span>
+<span>concierge@chalmadina.com.pk</span>
+</div>
+</div>
+<div class="pt-space-xs">
+<a class="btn-shimmer w-full py-3 rounded-lg bg-surface-container-lowest text-primary-container font-label-lg text-label-lg font-semibold text-center block hover:bg-surface-container-high transition-all shadow hover:shadow-md" href="https://maps.google.com" target="_blank">
+                Get Directions to Office
+              </a>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div></main><footer class="w-full bg-primary-container text-on-primary"><div class="max-w-7xl mx-auto px-gutter pt-space-xl pb-space-lg"><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-xl pb-space-xl"><div class="flex flex-col gap-space-sm"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-full bg-surface-container-lowest flex items-center justify-center"><span class="material-symbols-outlined text-secondary text-[20px]">mosque</span></div><span class="font-headline-sm text-headline-sm text-on-primary tracking-tight">CHAL MADINA</span></div><p class="font-body-md text-body-md text-on-primary-container leading-relaxed">Premier Karachi-based international pilgrimage consultancy. Delivering sanctified, seamless Umrah, Hajj, and sacred Ziyarat journeys with uncompromising luxury and devotion.</p><div class="flex items-center gap-space-xs pt-space-xs"><span class="px-space-sm py-space-xs rounded-full bg-primary-container font-label-sm text-label-sm text-tertiary-fixed border border-tertiary-fixed/30 hover:border-tertiary-fixed transition-colors">IATA Accredited</span><span class="px-space-sm py-space-xs rounded-full bg-primary-container font-label-sm text-label-sm text-secondary-fixed border border-secondary-fixed/30 hover:border-secondary-fixed transition-colors">Govt. DTS Lic. #4192</span></div></div><div class="flex flex-col gap-space-sm"><h4 class="font-title-lg text-title-lg text-tertiary-fixed">Sacred Departures</h4><div class="flex flex-col gap-space-xs"><a class="font-body-md text-body-md text-on-primary-container hover:text-secondary-fixed transition-colors" data-path="umrah-packages" href="#">VIP Ramadan Umrah</a><a class="font-body-md text-body-md text-on-primary-container hover:text-secondary-fixed transition-colors" data-path="umrah-packages" href="#">Executive 5-Star Packages</a><a class="font-body-md text-body-md text-on-primary-container hover:text-secondary-fixed transition-colors" data-path="hajj-services" href="#">Non-Shifting Hajj Schemes</a><a class="font-body-md text-body-md text-on-primary-container hover:text-secondary-fixed transition-colors" data-path="ziyarat-groups" href="#">Iraq &amp; Syria Sacred Tours</a><a class="font-body-md text-body-md text-on-primary-container hover:text-secondary-fixed transition-colors" data-path="flight-ticketing" href="#">Direct Jeddah Flight Desks</a></div></div><div class="flex flex-col gap-space-sm"><h4 class="font-title-lg text-title-lg text-tertiary-fixed">Karachi Head Office</h4><div class="flex flex-col gap-space-xs font-body-md text-body-md text-on-primary-container"><p class="flex items-start gap-space-xs"><span class="material-symbols-outlined text-secondary-fixed text-[18px] mt-1 shrink-0">location_on</span><span>Suite 402, Executive Heights, Main Shahrah-e-Faisal, Karachi, Pakistan</span></p><p class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-secondary-fixed text-[18px] shrink-0">call</span><span>+92 21 3456 7890 / 91</span></p><p class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-secondary-fixed text-[18px] shrink-0">mail</span><span>concierge@chalmadina.com.pk</span></p><p class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-secondary-fixed text-[18px] shrink-0">schedule</span><span>Mon - Sat: 10:00 AM – 8:00 PM PKT</span></p></div></div><div class="flex flex-col gap-space-sm"><h4 class="font-title-lg text-title-lg text-tertiary-fixed">Pilgrim Gazette</h4><p class="font-body-md text-body-md text-on-primary-container">Receive visa quota releases, group announcements, and exclusive spiritual itineraries.</p><form class="flex flex-col gap-space-xs"><div class="flex rounded-lg overflow-hidden bg-primary shadow-inner border border-white/5 focus-within:border-secondary transition-colors"><input class="w-full px-space-md py-space-xs bg-transparent text-on-primary font-body-md text-body-md focus:outline-none placeholder:text-on-primary-container" placeholder="Enter your email" type="email"/><button class="btn-shimmer bg-secondary hover:bg-on-secondary-fixed-variant text-on-secondary px-space-md py-space-xs font-label-lg text-label-lg transition-colors flex items-center justify-center" type="button"><span class="material-symbols-outlined text-[18px]">arrow_forward</span></button></div><span class="font-label-sm text-label-sm text-on-primary-container">Spam-free assurance. Unsubscribe at any time.</span></form></div></div><div class="pt-space-lg flex flex-col md:flex-row items-center justify-between gap-space-md text-on-primary-container font-label-sm text-label-sm"><p>© 2025 Chal Madina Travel &amp; Tours Pvt. Ltd. All rights reserved.</p><div class="flex items-center gap-space-md"><a class="hover:text-on-primary transition-colors" data-path="terms-conditions" href="#">Terms of Pilgrimage</a><a class="hover:text-on-primary transition-colors" data-path="privacy-policy" href="#">Privacy Policy</a><a class="hover:text-on-primary transition-colors" data-path="dts-certification" href="#">DTS Certification</a><a class="hover:text-on-primary transition-colors" data-path="contact" href="#">Support Desk</a></div></div></div></footer>
+<script>
+// IntersectionObserver for Scroll Animations & Counter
+document.addEventListener("DOMContentLoaded", () => {
+  const revealElements = document.querySelectorAll(".reveal-init");
+  const observerOptions = {
+    threshold: 0.15,
+    rootMargin: "0px 0px -40px 0px"
+  };
+
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+        
+        // Check for stat counters inside this container
+        const counters = entry.target.querySelectorAll(".counter-val");
+        counters.forEach(counter => {
+          if (!counter.dataset.animated) {
+            animateCounter(counter);
+            counter.dataset.animated = "true";
+          }
+        });
+        
+        observer.unobserve(entry.target);
+      }
+    });
+  }, observerOptions);
+
+  revealElements.forEach(el => revealObserver.observe(el));
+
+  function animateCounter(el) {
+    const target = parseFloat(el.getAttribute("data-target"));
+    const suffix = el.getAttribute("data-suffix") || "";
+    const decimal = parseInt(el.getAttribute("data-decimal") || "0");
+    const duration = 1800;
+    const startTime = performance.now();
+
+    function updateCount(currentTime) {
+      const elapsed = currentTime - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      // easeOutExpo
+      const ease = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+      const currentVal = (ease * target).toFixed(decimal);
+      
+      el.textContent = (decimal > 0 ? currentVal : Math.floor(currentVal).toLocaleString()) + suffix;
+
+      if (progress < 1) {
+        requestAnimationFrame(updateCount);
+      } else {
+        el.textContent = (decimal > 0 ? target.toFixed(decimal) : target.toLocaleString()) + suffix;
+      }
+    }
+    requestAnimationFrame(updateCount);
+  }
+});
+</script>
+</body></html>

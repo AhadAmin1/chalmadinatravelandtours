@@ -1,0 +1,123 @@
+{
+  "info": {
+    "name": "Madina Travel and Tours API (Zyralume Studio)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Complete backend collection for Health, Auth, Public Cached CMS, Admin CRUD, Media Upload, Inquiries, Dashboard & SEO."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "accessToken", "value": "" },
+    { "key": "csrfToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        { "name": "Health Check", "request": { "method": "GET", "url": "{{baseUrl}}/api/health" } },
+        { "name": "Sitemap XML", "request": { "method": "GET", "url": "{{baseUrl}}/sitemap.xml" } },
+        { "name": "Robots TXT", "request": { "method": "GET", "url": "{{baseUrl}}/robots.txt" } }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        { "name": "CSRF Token", "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/csrf-token" } },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"\",\n  \"password\": \"\"\n}" }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-CSRF-Token", "value": "{{csrfToken}}" }],
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public",
+      "item": [
+        { "name": "Site Settings", "request": { "method": "GET", "url": "{{baseUrl}}/api/public/settings" } },
+        { "name": "Home Page", "request": { "method": "GET", "url": "{{baseUrl}}/api/public/pages/home" } },
+        { "name": "Packages", "request": { "method": "GET", "url": "{{baseUrl}}/api/public/packages?category=umrah" } },
+        { "name": "Hotels", "request": { "method": "GET", "url": "{{baseUrl}}/api/public/hotels" } },
+        { "name": "Services", "request": { "method": "GET", "url": "{{baseUrl}}/api/public/services" } },
+        { "name": "Gallery", "request": { "method": "GET", "url": "{{baseUrl}}/api/public/gallery" } },
+        { "name": "Testimonials", "request": { "method": "GET", "url": "{{baseUrl}}/api/public/testimonials" } },
+        { "name": "FAQs", "request": { "method": "GET", "url": "{{baseUrl}}/api/public/faqs" } },
+        {
+          "name": "Submit Inquiry",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/public/inquiries",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"inquiry\",\n  \"name\": \"Abdullah Khan\",\n  \"email\": \"abdullah@example.com\",\n  \"phone\": \"+923001234567\",\n  \"travelersCount\": 2,\n  \"message\": \"Interested in Umrah family rooms.\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/admin/dashboard"
+          }
+        },
+        {
+          "name": "List Packages",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/admin/packages"
+          }
+        },
+        {
+          "name": "List Inquiries",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/admin/inquiries"
+          }
+        },
+        {
+          "name": "Export Inquiries CSV",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/admin/inquiries/export/csv"
+          }
+        },
+        {
+          "name": "Activity Logs (Superadmin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/admin/activity-logs"
+          }
+        }
+      ]
+    }
+  ]
+}

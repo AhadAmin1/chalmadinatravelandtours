@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+:root {
+  --brand-primary: #0F5132;
+  --brand-secondary: #C9A227;
+  --brand-accent: #0B1736;
+  --brand-background: #FAF8F3;
+  --brand-surface: #FFFFFF;
+  --brand-text: #111827;
+}
+
+@layer base {
+  html {
+    scroll-behavior: auto;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--brand-background);
+    color: var(--brand-text);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-serif-display {
+    font-family: 'Amiri', Georgia, serif;
+    text-wrap: balance;
+  }
+
+  .font-mono-hud {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand-secondary);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Soft contrail & volumetric cloud helpers (compositor-only GPU properties) */
+.cloud-puff {
+  filter: blur(18px);
+  will-change: transform, opacity;
+}
+
+.contrail-glow {
+  filter: blur(3px);
+}
+
+/* Subtle Islamic 8-point star geometric texture overlay */
+.islamic-lattice-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%230F5132' stroke-opacity='0.055' stroke-width='1'%3E%3Cpath d='M32 4l8 20 20 8-20 8-8 20-8-20-20-8 20-8z'/%3E%3Crect x='16' y='16' width='32' height='32' transform='rotate(45 32 32)'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

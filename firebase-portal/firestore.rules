@@ -1,0 +1,483 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function agentDocId() {
+      return request.auth.token.email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function isPrimaryAdminEmail() {
+      return isVerifiedUser() && request.auth.token.email == 'chalmadinatravelandtours@gmail.com';
+    }
+
+    function isAdmin() {
+      return isPrimaryAdminEmail() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isAgent() {
+      return isAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/agents/$(agentDocId())) &&
+        get(/databases/$(database)/documents/agents/$(agentDocId())).data.active == true
+      );
+    }
+
+    function isValidUmrahPackage(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'tier', 'makkahHotel', 'madinahHotel',
+          'basePriceQuadPkr', 'basePriceTriplePkr', 'basePriceTwinPkr', 'isActive'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'slug', 'title', 'tier', 'badgeText', 'badgeVariant',
+          'durationLabel', 'days', 'nights', 'haramProximityLabel',
+          'distanceMeters', 'rating', 'makkahHotel', 'makkahNights',
+          'madinahHotel', 'madinahNights', 'transportLabel', 'flightLine',
+          'flightTag', 'mealsIncludedLabel', 'ziyaratCities',
+          'departureDateLabel', 'returnDateLabel', 'basePriceSharingPkr',
+          'basePriceQuadPkr', 'basePriceTriplePkr', 'basePriceTwinPkr',
+          'defaultSharingLabel', 'featured', 'isActive', 'summary',
+          'imageUrl', 'imageAlt', 'departureHubs', 'inclusions',
+          'itinerary', 'nextDepartureDates', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() >= 2 && data.id.size() <= 80 &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+        data.tier in ['executive', 'family', 'economy'] &&
+        data.makkahHotel is string && data.makkahHotel.size() >= 2 && data.makkahHotel.size() <= 140 &&
+        data.madinahHotel is string && data.madinahHotel.size() >= 2 && data.madinahHotel.size() <= 140 &&
+        data.basePriceQuadPkr is int && data.basePriceQuadPkr >= 10000 &&
+        data.basePriceTriplePkr is int && data.basePriceTriplePkr >= 10000 &&
+        data.basePriceTwinPkr is int && data.basePriceTwinPkr >= 10000 &&
+        (!('basePriceSharingPkr' in data) || (data.basePriceSharingPkr is int && data.basePriceSharingPkr >= 10000)) &&
+        data.isActive is bool &&
+        (!('summary' in data) || (data.summary is string && data.summary.size() <= 500)) &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+        (!('departureHubs' in data) || (data.departureHubs is list && data.departureHubs.size() <= 10)) &&
+        (!('inclusions' in data) || (data.inclusions is list && data.inclusions.size() <= 20)) &&
+        (!('itinerary' in data) || (data.itinerary is list && data.itinerary.size() <= 20)) &&
+        (!('nextDepartureDates' in data) || (data.nextDepartureDates is list && data.nextDepartureDates.size() <= 12));
+    }
+
+    function isValidFlight(data) {
+      return data.keys().hasAll([
+          'id', 'airline', 'flightNo', 'fromCode', 'toCode',
+          'startingFarePkr', 'availableSeats', 'isActive'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'airline', 'flightNo', 'fromCode', 'fromCity', 'toCode',
+          'toCity', 'tripSupport', 'cabinClass', 'flightType', 'departureDate',
+          'returnDate', 'departureTime', 'arrivalTime', 'duration',
+          'baggageAllowance', 'zamzamIncluded', 'frequency', 'oneWayFarePkr',
+          'startingFarePkr', 'pnrBatchCode', 'availableSeats', 'occupiedSeats',
+          'isActive', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() >= 2 && data.id.size() <= 80 &&
+        data.airline is string && data.airline.size() >= 2 && data.airline.size() <= 60 &&
+        data.flightNo is string && data.flightNo.size() >= 2 && data.flightNo.size() <= 40 &&
+        data.fromCode is string && data.fromCode.size() >= 3 && data.fromCode.size() <= 6 &&
+        data.toCode is string && data.toCode.size() >= 3 && data.toCode.size() <= 6 &&
+        data.startingFarePkr is int && data.startingFarePkr >= 10000 &&
+        (!('oneWayFarePkr' in data) || (data.oneWayFarePkr is int && data.oneWayFarePkr >= 10000)) &&
+        data.availableSeats is int && data.availableSeats >= 0 && data.availableSeats <= 400 &&
+        (!('occupiedSeats' in data) || (data.occupiedSeats is list && data.occupiedSeats.size() <= 180)) &&
+        data.isActive is bool;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'id', 'referenceCode', 'verificationPin', 'ownerUid', 'serviceType',
+          'title', 'customerName', 'phone', 'email', 'travelers', 'currentStage'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'referenceCode', 'verificationPin', 'ownerUid', 'serviceType',
+          'title', 'customerName', 'phone', 'email', 'departureDate',
+          'travelers', 'totalAmountPkr', 'selectedSeatsSummary', 'pnrCode',
+          'evisaNumber', 'currentStage', 'assignedAgentEmail',
+          'paymentMethod', 'paymentStatus', 'paymentReference', 'paidAmountPkr',
+          'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() >= 4 && data.id.size() <= 60 &&
+        data.referenceCode is string && data.referenceCode.size() >= 4 && data.referenceCode.size() <= 40 &&
+        data.verificationPin is string && data.verificationPin.size() >= 4 && data.verificationPin.size() <= 8 &&
+        data.ownerUid is string && data.ownerUid.size() >= 3 && data.ownerUid.size() <= 128 &&
+        data.serviceType in ['umrah-package', 'custom-package', 'flight-ticket', 'hajj-scheme', 'ziyarat', 'inquiry'] &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 32 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.travelers is int && data.travelers >= 1 && data.travelers <= 50 &&
+        (!('totalAmountPkr' in data) || (data.totalAmountPkr is int && data.totalAmountPkr >= 0)) &&
+        (!('selectedSeatsSummary' in data) || (data.selectedSeatsSummary is string && data.selectedSeatsSummary.size() <= 160)) &&
+        (!('pnrCode' in data) || (data.pnrCode is string && data.pnrCode.size() <= 40)) &&
+        (!('evisaNumber' in data) || (data.evisaNumber is string && data.evisaNumber.size() <= 60)) &&
+        data.currentStage in ['booking_logged', 'passport_verified', 'hotel_vouchered', 'flight_ticketed', 'evisa_approved'] &&
+        (!('assignedAgentEmail' in data) || (data.assignedAgentEmail is string && data.assignedAgentEmail.size() <= 120)) &&
+        (!('paymentMethod' in data) || (data.paymentMethod in ['wallet', 'raast_bank', 'jazzcash', 'easypaisa', 'card', 'office_cash'])) &&
+        (!('paymentStatus' in data) || (data.paymentStatus in ['unpaid', 'pending_verification', 'verified', 'rejected'])) &&
+        (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 80)) &&
+        (!('paidAmountPkr' in data) || (data.paidAmountPkr is int && data.paidAmountPkr >= 0)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 800));
+    }
+
+    function isValidWallet(data) {
+      return data.keys().hasAll([
+          'uid', 'ownerUid', 'email', 'balancePkr', 'totalCreditedPkr', 'totalSpentPkr', 'currency'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'ownerUid', 'email', 'fullName', 'balancePkr',
+          'totalCreditedPkr', 'totalSpentPkr', 'currency', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() >= 3 && data.uid.size() <= 128 &&
+        data.ownerUid == data.uid &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+        (!('fullName' in data) || (data.fullName is string && data.fullName.size() <= 100)) &&
+        data.balancePkr is int && data.balancePkr >= 0 &&
+        data.totalCreditedPkr is int && data.totalCreditedPkr >= 0 &&
+        data.totalSpentPkr is int && data.totalSpentPkr >= 0 &&
+        data.currency == 'PKR';
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'userEmail', 'bookingRef', 'type',
+          'method', 'amountPkr', 'status', 'transactionRef'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'userEmail', 'customerName', 'bookingRef',
+          'type', 'method', 'amountPkr', 'status', 'transactionRef',
+          'accountTitle', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() >= 4 && data.id.size() <= 80 &&
+        data.ownerUid is string && data.ownerUid.size() >= 3 && data.ownerUid.size() <= 128 &&
+        data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 120 &&
+        data.bookingRef is string && data.bookingRef.size() >= 2 && data.bookingRef.size() <= 60 &&
+        data.type in ['topup', 'booking_payment', 'refund', 'admin_adjustment'] &&
+        data.method in ['wallet', 'raast_bank', 'jazzcash', 'easypaisa', 'card', 'office_cash'] &&
+        data.amountPkr is int && data.amountPkr >= 500 && data.amountPkr <= 25000000 &&
+        data.status in ['unpaid', 'pending_verification', 'verified', 'rejected'] &&
+        data.transactionRef is string && data.transactionRef.size() >= 2 && data.transactionRef.size() <= 80 &&
+        (!('customerName' in data) || (data.customerName is string && data.customerName.size() <= 100)) &&
+        (!('accountTitle' in data) || (data.accountTitle is string && data.accountTitle.size() <= 120)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 400));
+    }
+
+    function isValidTracker(data) {
+      return data.keys().hasAll([
+          'referenceCode', 'verificationPin', 'title', 'currentStage'
+        ]) &&
+        data.keys().hasOnly([
+          'referenceCode', 'verificationPin', 'serviceType', 'title',
+          'departureDate', 'airline', 'seatNumbers', 'pnrCode',
+          'evisaNumber', 'currentStage', 'assignedAgentName', 'updatedAt'
+        ]) &&
+        data.referenceCode is string && data.referenceCode.size() >= 4 && data.referenceCode.size() <= 40 &&
+        data.verificationPin is string && data.verificationPin.size() >= 4 && data.verificationPin.size() <= 8 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+        data.currentStage in ['booking_logged', 'passport_verified', 'hotel_vouchered', 'flight_ticketed', 'evisa_approved'] &&
+        (!('pnrCode' in data) || (data.pnrCode is string && data.pnrCode.size() <= 40)) &&
+        (!('evisaNumber' in data) || (data.evisaNumber is string && data.evisaNumber.size() <= 60)) &&
+        (!('seatNumbers' in data) || (data.seatNumbers is string && data.seatNumbers.size() <= 120));
+    }
+
+    function isValidAgent(data) {
+      return data.keys().hasAll(['id', 'email', 'fullName', 'role', 'active']) &&
+        data.keys().hasOnly([
+          'id', 'email', 'fullName', 'role', 'branch', 'phone',
+          'commissionRatePercent', 'active', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() >= 2 && data.id.size() <= 128 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.role in ['admin', 'agent'] &&
+        data.active is bool &&
+        (!('commissionRatePercent' in data) || (data.commissionRatePercent is number && data.commissionRatePercent >= 0 && data.commissionRatePercent <= 50));
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'initials', 'location', 'rating', 'quote', 'status', 'featured'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'initials', 'location', 'packageTitle', 'rating',
+          'quote', 'status', 'featured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() >= 2 && data.id.size() <= 80 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 4 &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 140 &&
+        (!('packageTitle' in data) || (data.packageTitle is string && data.packageTitle.size() <= 140)) &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        data.quote is string && data.quote.size() >= 10 && data.quote.size() <= 800 &&
+        data.status in ['published', 'pending', 'hidden'] &&
+        data.featured is bool;
+    }
+
+    // Health check document used by testConnection()
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Public Umrah packages catalog; Admin writes
+    match /packages/{packageId} {
+      allow get: if isValidId(packageId);
+      allow list: if true;
+      allow create, update: if isValidId(packageId) && isAdmin() && isValidUmrahPackage(incoming()) && incoming().id == packageId;
+      allow delete: if isValidId(packageId) && isAdmin();
+    }
+
+    // Public live company flights & PNR seat blocks; Admin/Agent writes
+    match /flights/{flightId} {
+      allow get: if isValidId(flightId);
+      allow list: if true;
+      allow create, update: if isValidId(flightId) && isAgent() && isValidFlight(incoming()) && incoming().id == flightId;
+      allow delete: if isValidId(flightId) && isAdmin();
+    }
+
+    // Private customer bookings (PII protected)
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && (
+        isAgent() || (isVerifiedUser() && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isAdmin() ||
+        (isVerifiedUser() && existing().ownerUid == request.auth.uid) ||
+        (isVerifiedUser() && existing().assignedAgentEmail == request.auth.token.email);
+      allow create: if isValidId(bookingId) && isValidBooking(incoming()) &&
+        incoming().id == bookingId &&
+        incoming().currentStage == 'booking_logged' &&
+        (
+          isAgent() ||
+          (
+            isVerifiedUser() &&
+            incoming().ownerUid == request.auth.uid &&
+            (
+              !('paymentStatus' in incoming()) ||
+              incoming().paymentStatus in ['unpaid', 'pending_verification'] ||
+              (
+                incoming().paymentStatus == 'verified' &&
+                incoming().paymentMethod == 'wallet' &&
+                exists(/databases/$(database)/documents/wallets/$(request.auth.uid)) &&
+                get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.balancePkr >= incoming().paidAmountPkr &&
+                getAfter(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.balancePkr ==
+                  get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.balancePkr - incoming().paidAmountPkr
+              )
+            )
+          ) ||
+          (
+            !isSignedIn() &&
+            incoming().ownerUid == 'guest' &&
+            (!('paymentStatus' in incoming()) || incoming().paymentStatus in ['unpaid', 'pending_verification'])
+          )
+        );
+      allow update: if isValidId(bookingId) && isValidBooking(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        (
+          (
+            isAgent() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'currentStage', 'pnrCode', 'evisaNumber', 'assignedAgentEmail',
+              'selectedSeatsSummary', 'notes', 'totalAmountPkr',
+              'paymentMethod', 'paymentStatus', 'paymentReference', 'paidAmountPkr', 'updatedAt'
+            ])
+          ) ||
+          (
+            isVerifiedUser() &&
+            existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'paymentMethod', 'paymentStatus', 'paymentReference', 'paidAmountPkr', 'updatedAt'
+            ]) &&
+            (
+              incoming().paymentStatus in ['unpaid', 'pending_verification'] ||
+              (
+                incoming().paymentStatus == 'verified' &&
+                incoming().paymentMethod == 'wallet' &&
+                exists(/databases/$(database)/documents/wallets/$(request.auth.uid)) &&
+                get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.balancePkr >= incoming().paidAmountPkr &&
+                getAfter(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.balancePkr ==
+                  get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.balancePkr - incoming().paidAmountPkr
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // Pilgrim Wallet accounts (owner can read/create zero-balance wallet and debit via purchase; only Admin can credit)
+    match /wallets/{walletUid} {
+      allow get: if isValidId(walletUid) && (
+        isAdmin() || (isVerifiedUser() && walletUid == request.auth.uid)
+      );
+      allow list: if isPrimaryAdminEmail() || isAdmin();
+      allow create: if isValidId(walletUid) && isValidWallet(incoming()) &&
+        incoming().uid == walletUid &&
+        (
+          isAdmin() ||
+          (
+            isVerifiedUser() &&
+            walletUid == request.auth.uid &&
+            incoming().balancePkr == 0 &&
+            incoming().totalCreditedPkr == 0 &&
+            incoming().totalSpentPkr == 0
+          )
+        );
+      allow update: if isValidId(walletUid) && isValidWallet(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().ownerUid == existing().ownerUid &&
+        (
+          isAdmin() ||
+          (
+            isVerifiedUser() &&
+            walletUid == request.auth.uid &&
+            incoming().balancePkr <= existing().balancePkr &&
+            incoming().balancePkr >= 0 &&
+            incoming().totalCreditedPkr == existing().totalCreditedPkr &&
+            incoming().totalSpentPkr == existing().totalSpentPkr + (existing().balancePkr - incoming().balancePkr) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'balancePkr', 'totalSpentPkr', 'fullName', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(walletUid) && isAdmin();
+    }
+
+    // Online Payment & Wallet Transaction Ledger
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && (
+        isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isPrimaryAdminEmail() || isAdmin() || (
+        isVerifiedUser() && existing().ownerUid == request.auth.uid
+      );
+      allow create: if isValidId(paymentId) && isValidPayment(incoming()) &&
+        incoming().id == paymentId &&
+        (
+          isAdmin() ||
+          (
+            isVerifiedUser() &&
+            incoming().ownerUid == request.auth.uid &&
+            (
+              incoming().status == 'pending_verification' ||
+              (
+                incoming().status == 'verified' &&
+                incoming().method == 'wallet' &&
+                incoming().type == 'booking_payment' &&
+                exists(/databases/$(database)/documents/wallets/$(request.auth.uid)) &&
+                get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.balancePkr >= incoming().amountPkr &&
+                getAfter(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.balancePkr ==
+                  get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.balancePkr - incoming().amountPkr
+              )
+            )
+          ) ||
+          (
+            !isSignedIn() &&
+            incoming().ownerUid == 'guest' &&
+            incoming().status == 'pending_verification'
+          )
+        );
+      allow update: if isValidId(paymentId) && isAdmin() && isValidPayment(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(paymentId) && isAdmin();
+    }
+
+    // Non-PII public lookup for PNR & Saudi eVisa Tracker (list blocked to prevent scraping)
+    match /tracker/{referenceCode} {
+      allow get: if isValidId(referenceCode);
+      allow list: if false;
+      allow create: if isValidId(referenceCode) && isValidTracker(incoming()) &&
+        incoming().referenceCode == referenceCode &&
+        incoming().currentStage == 'booking_logged';
+      allow update: if isValidId(referenceCode) && isAgent() && isValidTracker(incoming()) &&
+        incoming().referenceCode == existing().referenceCode;
+      allow delete: if isValidId(referenceCode) && isAdmin();
+    }
+
+    // Pilgrim Reviews & Ratings (published visible publicly; submissions pending until Admin approves)
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isValidId(reviewId) && isValidReview(incoming()) &&
+        incoming().id == reviewId &&
+        (
+          isAdmin() ||
+          (incoming().status == 'pending' && incoming().featured == false)
+        );
+      allow update: if isValidId(reviewId) && isAdmin() && isValidReview(incoming()) &&
+        incoming().id == existing().id;
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    // Agent & Staff directory (strictly private to Admin & self)
+    match /agents/{agentId} {
+      allow get: if isValidId(agentId) && (isAdmin() || (isVerifiedUser() && agentDocId() == agentId));
+      allow list: if isAdmin();
+      allow create, update: if isValidId(agentId) && isAdmin() && isValidAgent(incoming()) && incoming().id == agentId;
+      allow delete: if isValidId(agentId) && isAdmin();
+    }
+
+    // Admin UID registry (allows promoted co-admins in /agents to sync their UID record)
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerifiedUser() && uid == request.auth.uid));
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && (
+        isAdmin() ||
+        (
+          isVerifiedUser() &&
+          uid == request.auth.uid &&
+          exists(/databases/$(database)/documents/agents/$(agentDocId())) &&
+          get(/databases/$(database)/documents/agents/$(agentDocId())).data.active == true &&
+          get(/databases/$(database)/documents/agents/$(agentDocId())).data.role == 'admin'
+        )
+      );
+      allow update, delete: if isValidId(uid) && isAdmin();
+    }
+
+    // Settings documents (SEO is public read; SMTP is strictly Admin only)
+    match /settings/seo {
+      allow get: if true;
+      allow create, update: if isAdmin() &&
+        incoming().keys().hasAll(['siteTitle', 'metaDescription']) &&
+        incoming().keys().hasOnly(['siteTitle', 'metaDescription', 'keywords', 'aiOverviewSummary', 'faqsJson', 'updatedAt']) &&
+        incoming().siteTitle is string && incoming().siteTitle.size() <= 140 &&
+        incoming().metaDescription is string && incoming().metaDescription.size() <= 260;
+    }
+
+    match /settings/smtp {
+      allow get: if isAdmin();
+      allow create, update: if isAdmin() &&
+        incoming().keys().hasAll(['fromName', 'fromEmail']) &&
+        incoming().keys().hasOnly(['smtpHost', 'smtpPort', 'smtpSecure', 'smtpUser', 'fromName', 'fromEmail', 'replyTo', 'bookingTemplate', 'evisaTemplate', 'updatedAt']) &&
+        incoming().fromName is string && incoming().fromName.size() <= 100 &&
+        incoming().fromEmail is string && incoming().fromEmail.size() <= 120;
+    }
+  }
+}

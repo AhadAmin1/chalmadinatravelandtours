@@ -1,0 +1,8 @@
+{
+  "name": "Chal Madina Travel & Tours",
+  "description": "Premier Karachi-based international pilgrimage consultancy offering accredited Hajj, 5-star Executive Umrah packages, guided Ziyarat groups, and IATA flight ticketing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

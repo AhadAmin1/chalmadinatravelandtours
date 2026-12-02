@@ -1,0 +1,21 @@
+{
+  "name": "chal-madina-travel-and-tours",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monorepo workspace for Chal Madina Travel & Tours — organized into client, admin, server, and standalone firebase-portal.",
+  "scripts": {
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "dev:admin": "npm --prefix admin run dev",
+    "dev:firebase": "npm --prefix firebase-portal run dev",
+    "start:server": "npm --prefix server run start",
+    "seed:server": "npm --prefix server run seed",
+    "build:client": "npm --prefix client run build",
+    "build:admin": "npm --prefix admin run build",
+    "build:firebase": "npm --prefix firebase-portal run build",
+    "lint:client": "npm --prefix client run lint",
+    "lint:admin": "npm --prefix admin run lint",
+    "lint:firebase": "npm --prefix firebase-portal run lint",
+    "test:server": "npm --prefix server run test"
+  }
+}

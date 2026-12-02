@@ -1,0 +1,267 @@
+openapi: 3.0.3
+info:
+  title: Madina Travel and Tours API
+  version: 1.0.0
+  description: Complete CMS, Auth, Booking/Inquiry, Media, and SEO API built by Zyralume Studio.
+servers:
+  - url: http://localhost:5000
+    description: Local Development
+paths:
+  /api/health:
+    get:
+      summary: Health check and dual Gregorian/Hijri date
+      responses:
+        '200':
+          description: Healthy service metadata
+  /sitemap.xml:
+    get:
+      summary: Dynamic XML sitemap
+      responses:
+        '200':
+          description: XML sitemap
+  /robots.txt:
+    get:
+      summary: Dynamic robots.txt
+      responses:
+        '200':
+          description: Plaintext robots rules
+  /api/auth/csrf-token:
+    get:
+      summary: Issue double-submit CSRF cookie and token
+      responses:
+        '200':
+          description: CSRF token payload
+  /api/auth/login:
+    post:
+      summary: Login with email and password (sets httpOnly JWT cookies)
+      responses:
+        '200':
+          description: Authenticated user & tokens
+        '423':
+          description: Account locked after 5 failed attempts
+  /api/auth/refresh:
+    post:
+      summary: Refresh access token using httpOnly refresh cookie
+      responses:
+        '200':
+          description: Rotated tokens
+  /api/auth/logout:
+    post:
+      summary: Logout and revoke active token version
+      responses:
+        '200':
+          description: Signed out
+  /api/auth/me:
+    get:
+      summary: Get current authenticated user
+      responses:
+        '200':
+          description: Current user
+  /api/auth/change-password:
+    post:
+      summary: Change current user password
+      responses:
+        '200':
+          description: Password updated
+  /api/auth/forgot-password:
+    post:
+      summary: Request 15-minute password reset email
+      responses:
+        '200':
+          description: Generic dispatch message
+  /api/auth/reset-password:
+    post:
+      summary: Reset password with token
+      responses:
+        '200':
+          description: Password reset completed
+  /api/public/settings:
+    get:
+      summary: Cached public site settings & TravelAgency JSON-LD
+      responses:
+        '200':
+          description: Settings object
+  /api/public/pages/{key}:
+    get:
+      summary: Cached published page content & SEO
+      parameters:
+        - in: path
+          name: key
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Page content
+  /api/public/seo/{key}:
+    get:
+      summary: Cached per-page SEO metadata & JSON-LD
+      parameters:
+        - in: path
+          name: key
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: SEO payload
+  /api/public/packages:
+    get:
+      summary: Cached published packages with category/featured/search/pagination & past-departure handling
+      responses:
+        '200':
+          description: Paginated packages
+  /api/public/packages/{slug}:
+    get:
+      summary: Single published package with Product JSON-LD
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Package detail
+  /api/public/hotels:
+    get:
+      summary: Cached published hotels
+      responses:
+        '200':
+          description: Paginated hotels
+  /api/public/services:
+    get:
+      summary: Cached published services
+      responses:
+        '200':
+          description: Paginated services
+  /api/public/gallery:
+    get:
+      summary: Cached published gallery items
+      responses:
+        '200':
+          description: Paginated gallery items
+  /api/public/testimonials:
+    get:
+      summary: Cached published pilgrim testimonials
+      responses:
+        '200':
+          description: Paginated testimonials
+  /api/public/faqs:
+    get:
+      summary: Cached published FAQs
+      responses:
+        '200':
+          description: Paginated FAQs
+  /api/public/sitemap-data:
+    get:
+      summary: Published pages, packages, and Schema.org metadata for SSR/frontend
+      responses:
+        '200':
+          description: Sitemap data
+  /api/public/inquiries:
+    post:
+      summary: Submit contact inquiry or package booking (honeypot + 5/hr rate limit + email + WhatsApp link)
+      responses:
+        '201':
+          description: Created inquiry with reference code and WhatsApp link
+  /api/admin/dashboard:
+    get:
+      summary: Dashboard counts, 30-day inquiry chart, recent inquiries, and Hijri calendar
+      responses:
+        '200':
+          description: Dashboard stats
+  /api/admin/activity-logs:
+    get:
+      summary: Filterable activity logs (superadmin only)
+      responses:
+        '200':
+          description: Paginated activity logs
+  /api/admin/activity-logs/export:
+    get:
+      summary: Export activity logs as CSV or JSON (superadmin only)
+      responses:
+        '200':
+          description: File download
+  /api/admin/users:
+    get:
+      summary: List admin/editor users (superadmin only)
+      responses:
+        '200':
+          description: User list
+    post:
+      summary: Create editor or superadmin (superadmin only)
+      responses:
+        '201':
+          description: Created user
+  /api/admin/settings:
+    get:
+      summary: Read site settings
+      responses:
+        '200':
+          description: Site settings
+    put:
+      summary: Update global site settings (superadmin only)
+      responses:
+        '200':
+          description: Updated site settings
+  /api/admin/pages/{key}/reset:
+    post:
+      summary: Reset page or section back to default seed content
+      parameters:
+        - in: path
+          name: key
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Reset page
+  /api/admin/media:
+    get:
+      summary: Search and paginate uploaded media
+      responses:
+        '200':
+          description: Media library
+    post:
+      summary: Multi-file WebP upload + thumbnail generation (max 5MB, magic-byte verified)
+      responses:
+        '201':
+          description: Uploaded media assets
+  /api/admin/media/{id}:
+    patch:
+      summary: Update media alt text or folder
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated media
+    delete:
+      summary: Delete media (409 if in use unless ?force=true; superadmin only)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+        '409':
+          description: Media in use
+  /api/admin/inquiries:
+    get:
+      summary: List inquiries with status/type/package/date filters & search
+      responses:
+        '200':
+          description: Paginated inquiries
+  /api/admin/inquiries/export/csv:
+    get:
+      summary: Export filtered inquiries as CSV
+      responses:
+        '200':
+          description: CSV download

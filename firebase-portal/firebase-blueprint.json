@@ -1,0 +1,279 @@
+{
+  "entities": {
+    "UmrahPackage": {
+      "title": "UmrahPackage",
+      "description": "Umrah pilgrimage package catalog item managed by Chal Madina admins",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "tier": { "type": "string", "enum": ["executive", "family", "economy"] },
+        "badgeText": { "type": "string", "maxLength": 60 },
+        "badgeVariant": { "type": "string", "enum": ["gold", "emerald", "neutral"] },
+        "durationLabel": { "type": "string", "maxLength": 60 },
+        "days": { "type": "integer" },
+        "nights": { "type": "integer" },
+        "haramProximityLabel": { "type": "string", "maxLength": 80 },
+        "distanceMeters": { "type": "integer" },
+        "rating": { "type": "number" },
+        "makkahHotel": { "type": "string", "maxLength": 140 },
+        "makkahNights": { "type": "integer" },
+        "madinahHotel": { "type": "string", "maxLength": 140 },
+        "madinahNights": { "type": "integer" },
+        "transportLabel": { "type": "string", "maxLength": 140 },
+        "flightLine": { "type": "string", "maxLength": 100 },
+        "flightTag": { "type": "string", "maxLength": 100 },
+        "mealsIncludedLabel": { "type": "string", "maxLength": 140 },
+        "ziyaratCities": { "type": "string", "maxLength": 140 },
+        "departureDateLabel": { "type": "string", "maxLength": 60 },
+        "returnDateLabel": { "type": "string", "maxLength": 60 },
+        "basePriceSharingPkr": { "type": "integer" },
+        "basePriceQuadPkr": { "type": "integer" },
+        "basePriceTriplePkr": { "type": "integer" },
+        "basePriceTwinPkr": { "type": "integer" },
+        "defaultSharingLabel": { "type": "string", "maxLength": 40 },
+        "featured": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "summary": { "type": "string", "maxLength": 500 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "imageAlt": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "tier", "makkahHotel", "madinahHotel", "basePriceQuadPkr", "basePriceTriplePkr", "basePriceTwinPkr", "isActive"]
+    },
+    "FlightInventory": {
+      "title": "FlightInventory",
+      "description": "Airline seat block & company group PNR fare entry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "airline": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "flightNo": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "fromCode": { "type": "string", "minLength": 3, "maxLength": 6 },
+        "fromCity": { "type": "string", "maxLength": 60 },
+        "toCode": { "type": "string", "minLength": 3, "maxLength": 6 },
+        "toCity": { "type": "string", "maxLength": 60 },
+        "tripSupport": { "type": "string", "enum": ["one-way", "round-trip", "both"] },
+        "cabinClass": { "type": "string", "enum": ["Economy", "Premium Economy", "Business"] },
+        "flightType": { "type": "string", "enum": ["Direct Non-Stop", "1-Stop Express"] },
+        "departureDate": { "type": "string", "maxLength": 30 },
+        "returnDate": { "type": "string", "maxLength": 30 },
+        "departureTime": { "type": "string", "maxLength": 30 },
+        "arrivalTime": { "type": "string", "maxLength": 30 },
+        "duration": { "type": "string", "maxLength": 30 },
+        "baggageAllowance": { "type": "string", "maxLength": 80 },
+        "zamzamIncluded": { "type": "boolean" },
+        "frequency": { "type": "string", "maxLength": 60 },
+        "oneWayFarePkr": { "type": "integer" },
+        "startingFarePkr": { "type": "integer" },
+        "pnrBatchCode": { "type": "string", "maxLength": 40 },
+        "availableSeats": { "type": "integer" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["id", "airline", "flightNo", "fromCode", "toCode", "startingFarePkr", "availableSeats", "isActive"]
+    },
+    "BookingRecord": {
+      "title": "BookingRecord",
+      "description": "Pilgrim booking, custom package order, or flight reservation with seat selection",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 60, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "referenceCode": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "verificationPin": { "type": "string", "minLength": 4, "maxLength": 8 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "serviceType": { "type": "string", "enum": ["umrah-package", "custom-package", "flight-ticket", "hajj-scheme", "ziyarat", "inquiry"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 32 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "departureDate": { "type": "string", "maxLength": 30 },
+        "travelers": { "type": "integer" },
+        "totalAmountPkr": { "type": "integer" },
+        "selectedSeatsSummary": { "type": "string", "maxLength": 160 },
+        "pnrCode": { "type": "string", "maxLength": 40 },
+        "evisaNumber": { "type": "string", "maxLength": 60 },
+        "currentStage": { "type": "string", "enum": ["booking_logged", "passport_verified", "hotel_vouchered", "flight_ticketed", "evisa_approved"] },
+        "assignedAgentEmail": { "type": "string", "maxLength": 120 },
+        "paymentMethod": { "type": "string", "enum": ["wallet", "raast_bank", "jazzcash", "easypaisa", "card", "office_cash"] },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "pending_verification", "verified", "rejected"] },
+        "paymentReference": { "type": "string", "maxLength": 80 },
+        "paidAmountPkr": { "type": "integer" },
+        "notes": { "type": "string", "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "referenceCode", "verificationPin", "serviceType", "title", "customerName", "phone", "email", "travelers", "currentStage"]
+    },
+    "WalletAccount": {
+      "title": "WalletAccount",
+      "description": "Pilgrim PKR wallet holding verified deposits, credits, and booking deductions",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "ownerUid": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 120 },
+        "fullName": { "type": "string", "maxLength": 100 },
+        "balancePkr": { "type": "integer" },
+        "totalCreditedPkr": { "type": "integer" },
+        "totalSpentPkr": { "type": "integer" },
+        "currency": { "type": "string", "enum": ["PKR"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "ownerUid", "email", "balancePkr", "totalCreditedPkr", "totalSpentPkr", "currency"]
+    },
+    "PaymentTransaction": {
+      "title": "PaymentTransaction",
+      "description": "Online payment submission, wallet top-up, or booking wallet settlement ledger entry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 80, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "userEmail": { "type": "string", "maxLength": 120 },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "bookingRef": { "type": "string", "maxLength": 60 },
+        "type": { "type": "string", "enum": ["topup", "booking_payment", "refund", "admin_adjustment"] },
+        "method": { "type": "string", "enum": ["wallet", "raast_bank", "jazzcash", "easypaisa", "card", "office_cash"] },
+        "amountPkr": { "type": "integer" },
+        "status": { "type": "string", "enum": ["unpaid", "pending_verification", "verified", "rejected"] },
+        "transactionRef": { "type": "string", "maxLength": 80 },
+        "accountTitle": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerUid", "userEmail", "bookingRef", "type", "method", "amountPkr", "status", "transactionRef"]
+    },
+    "TrackerRecord": {
+      "title": "TrackerRecord",
+      "description": "Public non-PII booking & Saudi eVisa milestone lookup record keyed by reference code",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string", "minLength": 4, "maxLength": 40, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "verificationPin": { "type": "string", "minLength": 4, "maxLength": 8 },
+        "serviceType": { "type": "string", "maxLength": 40 },
+        "title": { "type": "string", "maxLength": 160 },
+        "departureDate": { "type": "string", "maxLength": 30 },
+        "airline": { "type": "string", "maxLength": 60 },
+        "seatNumbers": { "type": "string", "maxLength": 120 },
+        "pnrCode": { "type": "string", "maxLength": 40 },
+        "evisaNumber": { "type": "string", "maxLength": 60 },
+        "currentStage": { "type": "string", "enum": ["booking_logged", "passport_verified", "hotel_vouchered", "flight_ticketed", "evisa_approved"] },
+        "assignedAgentName": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referenceCode", "verificationPin", "title", "currentStage"]
+    },
+    "AgentProfile": {
+      "title": "AgentProfile",
+      "description": "Staff & travel agent RBAC profile and commission configuration",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_.-]+$" },
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["admin", "agent"] },
+        "branch": { "type": "string", "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "commissionRatePercent": { "type": "number" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "email", "fullName", "role", "active"]
+    },
+    "SeoConfig": {
+      "title": "SeoConfig",
+      "description": "Public SEO, GEO & AEO metadata and structured FAQs",
+      "type": "object",
+      "properties": {
+        "siteTitle": { "type": "string", "maxLength": 140 },
+        "metaDescription": { "type": "string", "maxLength": 260 },
+        "keywords": { "type": "string", "maxLength": 400 },
+        "aiOverviewSummary": { "type": "string", "maxLength": 1000 },
+        "faqsJson": { "type": "string", "maxLength": 8000 }
+      },
+      "required": ["siteTitle", "metaDescription"]
+    },
+    "SmtpConfig": {
+      "title": "SmtpConfig",
+      "description": "Admin-only email templates & non-secret SMTP host metadata",
+      "type": "object",
+      "properties": {
+        "smtpHost": { "type": "string", "maxLength": 120 },
+        "smtpPort": { "type": "integer" },
+        "smtpSecure": { "type": "boolean" },
+        "smtpUser": { "type": "string", "maxLength": 120 },
+        "fromName": { "type": "string", "maxLength": 100 },
+        "fromEmail": { "type": "string", "maxLength": 120 },
+        "replyTo": { "type": "string", "maxLength": 120 },
+        "bookingTemplate": { "type": "string", "maxLength": 4000 },
+        "evisaTemplate": { "type": "string", "maxLength": 4000 }
+      },
+      "required": ["fromName", "fromEmail"]
+    },
+    "PilgrimReview": {
+      "title": "PilgrimReview",
+      "description": "Pilgrim testimonial and rating moderated by Chal Madina admins",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "initials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "packageTitle": { "type": "string", "maxLength": 140 },
+        "rating": { "type": "integer" },
+        "quote": { "type": "string", "minLength": 10, "maxLength": 800 },
+        "status": { "type": "string", "enum": ["published", "pending", "hidden"] },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "initials", "location", "rating", "quote", "status", "featured"]
+    }
+  },
+  "firestore": {
+    "/packages/{packageId}": {
+      "schema": { "$ref": "#/entities/UmrahPackage" },
+      "description": "Publicly readable Umrah package catalog managed by Admins"
+    },
+    "/flights/{flightId}": {
+      "schema": { "$ref": "#/entities/FlightInventory" },
+      "description": "Publicly readable flight inventory and group PNR allocations managed by Admins/Agents"
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/BookingRecord" },
+      "description": "Private customer bookings and custom packages; readable by owner, assigned agents, and admins"
+    },
+    "/wallets/{walletUid}": {
+      "schema": { "$ref": "#/entities/WalletAccount" },
+      "description": "Pilgrim PKR wallet document keyed by authenticated user UID; owner reads/debits, admin credits"
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentTransaction" },
+      "description": "Online payment submissions & wallet ledger entries; readable by owner and admins"
+    },
+    "/tracker/{referenceCode}": {
+      "schema": { "$ref": "#/entities/TrackerRecord" },
+      "description": "Non-PII booking PNR & eVisa milestone lookup keyed by exact booking reference"
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/PilgrimReview" },
+      "description": "Pilgrim reviews and ratings displayed on public homepage when published and managed in Admin Dashboard"
+    },
+    "/agents/{agentKey}": {
+      "schema": { "$ref": "#/entities/AgentProfile" },
+      "description": "Authorized Chal Madina admins and travel agents directory for RBAC"
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AgentProfile" },
+      "description": "Admin UID allowlist checked by security rules"
+    },
+    "/settings/seo": {
+      "schema": { "$ref": "#/entities/SeoConfig" },
+      "description": "Public SEO, GEO, and AEO configuration document"
+    },
+    "/settings/smtp": {
+      "schema": { "$ref": "#/entities/SmtpConfig" },
+      "description": "Admin-only email configuration and templates (no plaintext passwords stored)"
+    }
+  }
+}
