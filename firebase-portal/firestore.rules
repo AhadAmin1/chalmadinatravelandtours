@@ -461,6 +461,17 @@ service cloud.firestore {
       allow update, delete: if isValidId(uid) && isAdmin();
     }
 
+    // Logged-in User Directory (user writes own profile on login; Admin lists all)
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isSignedIn() && uid == request.auth.uid));
+      allow list: if isAdmin();
+      allow create, update: if isValidId(uid) && isSignedIn() && uid == request.auth.uid &&
+        incoming().keys().hasAll(['uid', 'email', 'lastLoginAt']) &&
+        incoming().keys().hasOnly(['uid', 'email', 'fullName', 'phone', 'provider', 'emailVerified', 'lastLoginAt', 'createdAt']) &&
+        incoming().uid == uid;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
     // Settings documents (SEO is public read; SMTP is strictly Admin only)
     match /settings/seo {
       allow get: if true;

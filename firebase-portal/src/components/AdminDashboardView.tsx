@@ -26,7 +26,6 @@ import {
   Sparkles,
   Star,
   Users,
-  Wallet,
   X,
   XCircle,
 } from 'lucide-react';
@@ -47,11 +46,9 @@ import {
   type SeoConfig,
   type SmtpConfig,
   type UmrahPackage,
-  type WalletAccount,
 } from '../data/pilgrimageData';
 import { PRIMARY_ADMIN_EMAIL, auth, googleProvider, isFirebaseConfigured } from '../lib/firebase';
 import {
-  adjustWalletBalanceAdmin,
   deleteAgentAdmin,
   deleteFlightAdmin,
   deletePackageAdmin,
@@ -59,9 +56,9 @@ import {
   getSmtpConfigAdmin,
   listAgentsAdmin,
   listBookingsForStaff,
+  listLoggedInUsersAdmin,
   listPaymentsAdmin,
   listReviewsAdmin,
-  listWalletsAdmin,
   resolveUserRole,
   reviewPaymentAdmin,
   saveAgentAdmin,
@@ -73,6 +70,7 @@ import {
   deleteBookingAndTrackerAdmin,
   seedCatalogToFirestore,
   updateBookingAndTrackerAdmin,
+  type LoggedInUserRecord,
   type StaffRole,
 } from '../services/firestoreService';
 import { mapFirebaseAuthError, startGoogleSignIn, verifyAdminAccessKey } from '../utils/authHelper';
@@ -88,6 +86,7 @@ export type AdminTab =
   | 'overview'
   | 'bookings'
   | 'payments'
+  | 'users'
   | 'packages'
   | 'flights'
   | 'reviews'
@@ -99,6 +98,7 @@ export const ADMIN_TABS: AdminTab[] = [
   'overview',
   'bookings',
   'payments',
+  'users',
   'packages',
   'flights',
   'reviews',
@@ -143,12 +143,12 @@ export function AdminDashboardView({
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [sectionErrors, setSectionErrors] = useState<
-    Partial<Record<'bookings' | 'payments' | 'wallets' | 'agents' | 'reviews' | 'smtp', string>>
+    Partial<Record<'bookings' | 'payments' | 'users' | 'agents' | 'reviews' | 'smtp', string>>
   >({});
 
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [payments, setPayments] = useState<PaymentTransaction[]>([]);
-  const [wallets, setWallets] = useState<WalletAccount[]>([]);
+  const [loggedInUsers, setLoggedInUsers] = useState<LoggedInUserRecord[]>([]);
   const [agents, setAgents] = useState<AgentProfile[]>([]);
   const [reviews, setReviews] = useState<PilgrimReview[]>([]);
   const [smtpCfg, setSmtpCfg] = useState<SmtpConfig>(DEFAULT_SMTP_CONFIG);
@@ -170,11 +170,6 @@ export function AdminDashboardView({
   const [newGeneratedKey, setNewGeneratedKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
 
-  // Wallet Manual Adjustment State
-  const [selectedWalletUid, setSelectedWalletUid] = useState<string>('');
-  const [adjustDirection, setAdjustDirection] = useState<'credit' | 'debit'>('credit');
-  const [adjustAmount, setAdjustAmount] = useState<number>(25000);
-  const [adjustNote, setAdjustNote] = useState<string>('Bank deposit verified at Karachi desk');
   const [processingPaymentId, setProcessingPaymentId] = useState<string | null>(null);
 
   // Package Form
@@ -278,7 +273,7 @@ export function AdminDashboardView({
     setRefreshing(true);
     setErrorNotice(null);
     const nextErrors: Partial<
-      Record<'bookings' | 'payments' | 'wallets' | 'agents' | 'reviews' | 'smtp', string>
+      Record<'bookings' | 'payments' | 'users' | 'agents' | 'reviews' | 'smtp', string>
     > = {};
 
     try {
@@ -291,11 +286,11 @@ export function AdminDashboardView({
       }
 
       if (currentRole === 'admin') {
-        const [aRes, sRes, pRes, wRes, rRes] = await Promise.allSettled([
+        const [aRes, sRes, pRes, uRes, rRes] = await Promise.allSettled([
           listAgentsAdmin(),
           getSmtpConfigAdmin(),
           listPaymentsAdmin(),
-          listWalletsAdmin(),
+          listLoggedInUsersAdmin(),
           listReviewsAdmin(),
         ]);
 
@@ -320,14 +315,11 @@ export function AdminDashboardView({
             pRes.reason instanceof Error ? pRes.reason.message : 'Unable to load payments.';
         }
 
-        if (wRes.status === 'fulfilled') {
-          setWallets(wRes.value);
-          if (wRes.value.length > 0 && !selectedWalletUid) {
-            setSelectedWalletUid(wRes.value[0].uid);
-          }
+        if (uRes.status === 'fulfilled') {
+          setLoggedInUsers(uRes.value);
         } else {
-          nextErrors.wallets =
-            wRes.reason instanceof Error ? wRes.reason.message : 'Unable to load wallets.';
+          nextErrors.users =
+            uRes.reason instanceof Error ? uRes.reason.message : 'Unable to load logged-in users.';
         }
 
         if (rRes.status === 'fulfilled') {
@@ -396,11 +388,6 @@ export function AdminDashboardView({
     [payments]
   );
 
-  const walletEscrowFloatPkr = useMemo(
-    () => wallets.reduce((sum, w) => sum + (w.balancePkr || 0), 0),
-    [wallets]
-  );
-
   const pipelineCounts = useMemo(() => {
     const counts: Record<BookingStage, number> = {
       booking_logged: 0,
@@ -437,12 +424,12 @@ export function AdminDashboardView({
     );
   }, [payments, q]);
 
-  const filteredWallets = useMemo(() => {
-    if (!q) return wallets;
-    return wallets.filter((w) =>
-      `${w.fullName} ${w.email} ${w.uid}`.toLowerCase().includes(q)
+  const filteredUsers = useMemo(() => {
+    if (!q) return loggedInUsers;
+    return loggedInUsers.filter((u) =>
+      `${u.fullName} ${u.email} ${u.phone || ''} ${u.provider || ''}`.toLowerCase().includes(q)
     );
-  }, [wallets, q]);
+  }, [loggedInUsers, q]);
 
   const pendingReviews = useMemo(
     () => reviews.filter((r) => r.status === 'pending'),
@@ -653,7 +640,7 @@ export function AdminDashboardView({
       });
       setStatusNotice(
         nextStatus === 'verified'
-          ? `Verified ${payment.id} (${formatPkr(payment.amountPkr)}) and updated ledger/wallet.`
+          ? `Verified ${payment.id} (${formatPkr(payment.amountPkr)}) and updated payment ledger.`
           : `Rejected payment submission ${payment.id}.`
       );
       if (firebaseUser) {
@@ -663,29 +650,6 @@ export function AdminDashboardView({
       setErrorNotice(err instanceof Error ? err.message : 'Payment review failed.');
     } finally {
       setProcessingPaymentId(null);
-    }
-  };
-
-  const handleManualWalletAdjust = async (e: FormEvent) => {
-    e.preventDefault();
-    const target = wallets.find((w) => w.uid === selectedWalletUid);
-    if (!target || adjustAmount < 500) return;
-    setErrorNotice(null);
-    try {
-      const delta = adjustDirection === 'credit' ? adjustAmount : -adjustAmount;
-      await adjustWalletBalanceAdmin({
-        wallet: target,
-        deltaPkr: delta,
-        note: adjustNote.trim() || 'Admin balance adjustment',
-      });
-      setStatusNotice(
-        `${adjustDirection === 'credit' ? 'Credited' : 'Debited'} ${formatPkr(adjustAmount)} on ${target.email}.`
-      );
-      if (firebaseUser) {
-        await loadDashboardData(role, firebaseUser);
-      }
-    } catch (err) {
-      setErrorNotice(err instanceof Error ? err.message : 'Wallet adjustment failed.');
     }
   };
 
@@ -1121,9 +1085,15 @@ export function AdminDashboardView({
           ? [
               {
                 id: 'payments' as AdminTab,
-                label: 'Payments & Wallets',
-                icon: Wallet,
+                label: 'Online Payments',
+                icon: CreditCard,
                 badge: pendingPayments.length || undefined,
+              },
+              {
+                id: 'users' as AdminTab,
+                label: 'Logged-in Users',
+                icon: Users,
+                badge: loggedInUsers.length || undefined,
               },
             ]
           : []),
@@ -1496,24 +1466,24 @@ export function AdminDashboardView({
                       {formatPkr(verifiedRevenuePkr)}
                     </div>
                     <span className="text-[11px] text-slate-500">
-                      Settled across Wallet, Raast &amp; Mobile
+                      Settled across Raast, JazzCash, EasyPaisa &amp; Card
                     </span>
                   </div>
 
                   <div className="rounded-2xl bg-white border border-slate-200/90 p-5 flex flex-col gap-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-slate-500">
-                        Client Wallet Escrow Float
+                        Logged-in Users
                       </span>
                       <span className="w-7 h-7 rounded-lg bg-emerald-50 text-secondary flex items-center justify-center">
-                        <Wallet className="w-3.5 h-3.5" />
+                        <Users className="w-3.5 h-3.5" />
                       </span>
                     </div>
                     <div className="text-2xl font-extrabold text-secondary tabular-nums">
-                      {formatPkr(walletEscrowFloatPkr)}
+                      {loggedInUsers.length}
                     </div>
                     <span className="text-[11px] text-slate-500 tabular-nums">
-                      Across {wallets.length} active Pilgrim Wallets
+                      Synced from Firebase Auth
                     </span>
                   </div>
 
@@ -1569,11 +1539,11 @@ export function AdminDashboardView({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <span className="w-7 h-7 rounded-lg bg-secondary text-white flex items-center justify-center">
-                        <Wallet className="w-3.5 h-3.5" />
+                        <CreditCard className="w-3.5 h-3.5" />
                       </span>
                       <div>
                         <h2 className="text-sm font-bold text-slate-900">
-                          Payments &amp; Wallet Health
+                          Online Payments Health
                         </h2>
                         <span className="text-[11px] text-slate-500">Live Firestore Ledger</span>
                       </div>
@@ -1594,14 +1564,6 @@ export function AdminDashboardView({
                         }`}
                       >
                         {pendingPayments.length}
-                      </span>
-                    </div>
-                    <div className="rounded-xl bg-white border border-slate-200/60 p-3 flex items-center justify-between">
-                      <span className="text-xs font-medium text-slate-600">
-                        Wallet Escrow Balance
-                      </span>
-                      <span className="text-sm font-extrabold text-slate-900 tabular-nums">
-                        {formatPkr(walletEscrowFloatPkr)}
                       </span>
                     </div>
                     <div className="rounded-xl bg-white border border-slate-200/60 p-3 flex items-center justify-between">
@@ -1930,139 +1892,70 @@ export function AdminDashboardView({
                   </div>
                 )}
               </div>
+            </div>
+          )}
 
-              {/* Client Wallets Directory + Manual Credit/Debit Desk */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <form
-                  onSubmit={handleManualWalletAdjust}
-                  className="lg:col-span-4 rounded-2xl bg-white border border-slate-200/90 p-5 flex flex-col gap-3"
-                >
-                  <h3 className="font-bold text-sm text-slate-900">
-                    Adjust Client Wallet Balance
-                  </h3>
+          {/* TAB: LOGGED-IN USERS */}
+          {activeTab === 'users' && role === 'admin' && (
+            <div className="rounded-2xl bg-white border border-slate-200/90 overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-bold text-base text-slate-900">
+                    Logged-in Users ({filteredUsers.length})
+                  </h2>
                   <p className="text-xs text-slate-500">
-                    Credit cash/bank deposits received at Ayesha Manzil or issue refunds directly to
-                    a client&apos;s PKR wallet.
+                    Every client who signs in via Google or Email/Password is logged here automatically.
                   </p>
-                  <select
-                    value={selectedWalletUid}
-                    onChange={(e) => setSelectedWalletUid(e.target.value)}
-                    className="bg-[#fafafa] border border-slate-200 px-3 py-2 rounded-xl text-xs"
-                  >
-                    {wallets.length === 0 ? (
-                      <option value="">No client wallets registered yet</option>
-                    ) : (
-                      wallets.map((w) => (
-                        <option key={w.uid} value={w.uid}>
-                          {w.email} ({formatPkr(w.balancePkr)})
-                        </option>
-                      ))
-                    )}
-                  </select>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setAdjustDirection('credit')}
-                      className={`py-2 rounded-xl text-xs font-bold border cursor-pointer ${
-                        adjustDirection === 'credit'
-                          ? 'bg-secondary text-white border-secondary'
-                          : 'bg-[#fafafa] text-slate-700 border-slate-200'
-                      }`}
-                    >
-                      + Credit Wallet
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAdjustDirection('debit')}
-                      className={`py-2 rounded-xl text-xs font-bold border cursor-pointer ${
-                        adjustDirection === 'debit'
-                          ? 'bg-red-600 text-white border-red-600'
-                          : 'bg-[#fafafa] text-slate-700 border-slate-200'
-                      }`}
-                    >
-                      − Debit Wallet
-                    </button>
-                  </div>
-
-                  <input
-                    type="number"
-                    min={500}
-                    max={25000000}
-                    value={adjustAmount}
-                    onChange={(e) => setAdjustAmount(Number(e.target.value) || 0)}
-                    placeholder="Amount in PKR"
-                    className="bg-[#fafafa] border border-slate-200 px-3 py-2 rounded-xl text-sm font-bold tabular-nums"
-                  />
-
-                  <input
-                    type="text"
-                    value={adjustNote}
-                    onChange={(e) => setAdjustNote(e.target.value)}
-                    placeholder="Audit note / Bank slip ref"
-                    className="bg-[#fafafa] border border-slate-200 px-3 py-2 rounded-xl text-xs"
-                  />
-
-                  <button
-                    type="submit"
-                    disabled={wallets.length === 0}
-                    className="py-2.5 rounded-xl bg-[#142454] hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
-                  >
-                    Apply Wallet Adjustment
-                  </button>
-                </form>
-
-                <div className="lg:col-span-8 rounded-2xl bg-white border border-slate-200/90 overflow-hidden">
-                  <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-                    <h3 className="font-bold text-sm text-slate-900">
-                      Registered Client Wallets ({filteredWallets.length})
-                    </h3>
-                    <span className="text-xs font-bold text-secondary tabular-nums">
-                      Total Float: {formatPkr(walletEscrowFloatPkr)}
-                    </span>
-                  </div>
-                  {filteredWallets.length === 0 ? (
-                    <div className="p-8 text-center text-xs text-slate-500">
-                      No pilgrim wallets yet. Wallets are created automatically when signed-in
-                      pilgrims open their wallet portal.
-                    </div>
-                  ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse text-xs">
-                        <thead>
-                          <tr className="border-b border-slate-200 bg-[#fafafa] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                            <th className="py-3 px-4">Pilgrim</th>
-                            <th className="py-3 px-4 text-right">Available</th>
-                            <th className="py-3 px-4 text-right">Credited</th>
-                            <th className="py-3 px-4 text-right">Spent</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {filteredWallets.map((w) => (
-                            <tr key={w.uid} className="hover:bg-slate-50/70">
-                              <td className="py-3 px-4">
-                                <div className="font-bold text-slate-900">
-                                  {w.fullName || 'Pilgrim Member'}
-                                </div>
-                                <div className="text-[11px] text-slate-500">{w.email}</div>
-                              </td>
-                              <td className="py-3 px-4 text-right font-extrabold text-secondary tabular-nums">
-                                {formatPkr(w.balancePkr)}
-                              </td>
-                              <td className="py-3 px-4 text-right text-slate-700 tabular-nums">
-                                {formatPkr(w.totalCreditedPkr)}
-                              </td>
-                              <td className="py-3 px-4 text-right text-slate-700 tabular-nums">
-                                {formatPkr(w.totalSpentPkr)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
                 </div>
               </div>
+              {filteredUsers.length === 0 ? (
+                <div className="p-10 text-center text-xs text-slate-500">
+                  No logged-in users recorded yet.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-[#fafafa] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        <th className="py-3 px-4">User</th>
+                        <th className="py-3 px-4">Email</th>
+                        <th className="py-3 px-4">Phone</th>
+                        <th className="py-3 px-4">Provider</th>
+                        <th className="py-3 px-4">Status</th>
+                        <th className="py-3 px-4 text-right">Last Login</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredUsers.map((u) => (
+                        <tr key={u.uid} className="hover:bg-slate-50/70">
+                          <td className="py-3 px-4 font-bold text-slate-900">{u.fullName}</td>
+                          <td className="py-3 px-4 text-slate-700">{u.email}</td>
+                          <td className="py-3 px-4 text-slate-600 tabular-nums">
+                            {u.phone || '—'}
+                          </td>
+                          <td className="py-3 px-4 uppercase text-[11px] font-semibold text-slate-500">
+                            {u.provider || 'firebase'}
+                          </td>
+                          <td className="py-3 px-4">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                u.emailVerified
+                                  ? 'bg-emerald-50 text-secondary border border-emerald-200'
+                                  : 'bg-amber-50 text-amber-800 border border-amber-200'
+                              }`}
+                            >
+                              {u.emailVerified ? 'Verified' : 'Unverified'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-right text-slate-500 tabular-nums">
+                            {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
 

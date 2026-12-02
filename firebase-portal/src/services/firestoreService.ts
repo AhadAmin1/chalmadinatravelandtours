@@ -1145,6 +1145,53 @@ export async function deleteBookingAndTrackerAdmin(bookingId: string): Promise<v
   }
 }
 
+export interface LoggedInUserRecord {
+  uid: string;
+  email: string;
+  fullName: string;
+  phone?: string;
+  provider?: string;
+  emailVerified: boolean;
+  lastLoginAt: string;
+  createdAt?: string;
+}
+
+export async function upsertLoggedInUser(params: {
+  uid: string;
+  email: string;
+  fullName?: string | null;
+  phone?: string | null;
+  provider?: string;
+  emailVerified?: boolean;
+}): Promise<void> {
+  const nowIso = new Date().toISOString();
+  const payload = cleanForFirestore({
+    uid: params.uid,
+    email: params.email.trim().toLowerCase().slice(0, 120),
+    fullName: (params.fullName || params.email.split('@')[0] || 'Pilgrim').trim().slice(0, 100),
+    phone: params.phone ? params.phone.trim().slice(0, 32) : undefined,
+    provider: (params.provider || 'firebase').slice(0, 40),
+    emailVerified: Boolean(params.emailVerified),
+    lastLoginAt: nowIso,
+  });
+  try {
+    await setDoc(doc(db, 'users', params.uid), payload, { merge: true });
+  } catch {
+    // Non-blocking user directory sync
+  }
+}
+
+export async function listLoggedInUsersAdmin(): Promise<LoggedInUserRecord[]> {
+  try {
+    const snap = await getDocs(collection(db, 'users'));
+    return snap.docs
+      .map((d) => d.data() as LoggedInUserRecord)
+      .sort((a, b) => (b.lastLoginAt || '').localeCompare(a.lastLoginAt || ''));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'users');
+  }
+}
+
 export async function submitPublicReview(input: {
   name: string;
   location: string;

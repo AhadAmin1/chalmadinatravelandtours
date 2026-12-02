@@ -61,6 +61,7 @@ import {
   subscribePackages,
   subscribePublishedReviews,
   subscribeSeoConfig,
+  upsertLoggedInUser,
 } from './services/firestoreService';
 import {
   buildPilgrimUser,
@@ -322,6 +323,15 @@ export default function App() {
             setIsStaffUser(res.role === 'admin' || res.role === 'agent');
           })
           .catch(() => setIsStaffUser(false));
+
+        void upsertLoggedInUser({
+          uid: fbUser.uid,
+          email: fbUser.email,
+          fullName: fbUser.displayName,
+          phone: fbUser.phoneNumber,
+          provider: fbUser.providerData[0]?.providerId || 'password',
+          emailVerified: fbUser.emailVerified,
+        });
       } else {
         setCurrentUser(null);
         setIsStaffUser(false);
