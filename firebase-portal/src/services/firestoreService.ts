@@ -336,7 +336,7 @@ export async function savePackageAdmin(pkg: UmrahPackage): Promise<void> {
     featured: Boolean(pkg.featured),
     isActive: pkg.isActive ?? true,
     summary: (pkg.summary || '').slice(0, 500),
-    imageUrl: (pkg.imageUrl || '').slice(0, 500),
+    imageUrl: (pkg.imageUrl || '').slice(0, 750000),
     imageAlt: (pkg.imageAlt || pkg.title).slice(0, 200),
     departureHubs: (pkg.departureHubs?.length ? pkg.departureHubs : ['KHI']).slice(0, 10),
     inclusions: (pkg.inclusions || []).slice(0, 20),
