@@ -213,7 +213,7 @@ async function fetchAmadeusToken(clientId: string, clientSecret: string, baseUrl
   return data.access_token;
 }
 
-async function startServer() {
+export function createApiApp(): express.Express {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
@@ -738,6 +738,12 @@ ${urls
     }
   });
 
+  return app;
+}
+
+async function startServer() {
+  const app = createApiApp();
+
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
@@ -765,7 +771,9 @@ ${urls
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}
