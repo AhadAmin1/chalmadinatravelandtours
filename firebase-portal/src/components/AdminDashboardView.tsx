@@ -653,6 +653,37 @@ export function AdminDashboardView({
     }
   };
 
+  const handlePackageImageImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxWidth = 1200;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setPkgImageUrl(String(reader.result || ''));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.78);
+        setPkgImageUrl(compressed);
+      };
+      img.onerror = () => {};
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
   const handleSavePackage = async (e: FormEvent) => {
     e.preventDefault();
     if (!pkgTitle.trim() || !pkgMakkahHotel.trim()) return;
@@ -2138,6 +2169,15 @@ export function AdminDashboardView({
                     <option value="/assets/aistudio/image_648754a8.png">Economy Winter Flyer</option>
                     <option value="/assets/aistudio/image_9ecacfb5.png">Standard Winter Flyer</option>
                   </select>
+                  <label className="flex items-center justify-center gap-2 cursor-pointer rounded-xl border border-dashed border-emerald-400 bg-emerald-50/60 hover:bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition-colors">
+                    <span>Import Image from Device (JPG / PNG / WebP)</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePackageImageImport}
+                      className="hidden"
+                    />
+                  </label>
                   <input
                     type="text"
                     value={pkgImageUrl}
