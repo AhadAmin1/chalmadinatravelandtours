@@ -347,3 +347,10 @@
   flex-shrink: 0;
   vertical-align: middle;
 }
+
+/* Prevent horizontal overflow on mobile viewports */
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
