@@ -348,9 +348,8 @@
   vertical-align: middle;
 }
 
-/* Prevent horizontal overflow on mobile viewports */
-html,
+/* Prevent horizontal overflow on mobile without breaking vertical scroll */
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100%;
 }
