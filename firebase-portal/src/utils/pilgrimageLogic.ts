@@ -473,6 +473,42 @@ export function validateNewsletterEmail(email: string): { valid: boolean; error?
   return { valid: true };
 }
 
+export function validatePhoneNumber(rawPhone: string): { valid: boolean; error?: string } {
+  const trimmed = (rawPhone || '').trim();
+  if (!trimmed) {
+    return { valid: false, error: 'Please enter a valid WhatsApp or phone number.' };
+  }
+  if (/[^0-9+\-\s()]/.test(trimmed)) {
+    return { valid: false, error: 'Phone number can only contain digits, +, spaces, or dashes.' };
+  }
+
+  const normalized = trimmed.replace(/[\s\-()]/g, '');
+  if ((normalized.match(/\+/g) || []).length > 1 || (normalized.includes('+') && !normalized.startsWith('+'))) {
+    return { valid: false, error: 'Invalid + country code placement in phone number.' };
+  }
+
+  const digits = normalized.replace(/^\+/, '');
+  if (digits.length < 10 || digits.length > 15) {
+    return { valid: false, error: 'Phone number must be between 10 and 15 digits (e.g. +92 312 2123279).' };
+  }
+
+  if (/^(\d)\1+$/.test(digits) || /(0123456789|1234567890|9876543210)/.test(digits)) {
+    return { valid: false, error: 'Please enter a real, active phone or WhatsApp number.' };
+  }
+
+  if (digits.startsWith('03') && digits.length !== 11) {
+    return { valid: false, error: 'Pakistani mobile number must be 11 digits (e.g. 03122123279).' };
+  }
+  if (digits.startsWith('923') && digits.length !== 12) {
+    return { valid: false, error: 'Pakistani +92 mobile number must have 12 digits (e.g. +923122123279).' };
+  }
+  if ((digits.startsWith('03') || digits.startsWith('923')) && /0{7,}$/.test(digits)) {
+    return { valid: false, error: 'Please enter a real, active phone or WhatsApp number.' };
+  }
+
+  return { valid: true };
+}
+
 export function validateInquiryForm(input: InquiryFormInput): InquiryValidationResult {
   const errors: Partial<Record<keyof InquiryFormInput, string>> = {};
 
@@ -480,9 +516,9 @@ export function validateInquiryForm(input: InquiryFormInput): InquiryValidationR
     errors.fullName = 'Please enter your full name (at least 2 characters).';
   }
 
-  const digitsOnly = (input.phone || '').replace(/[^\d+]/g, '');
-  if (digitsOnly.length < 10) {
-    errors.phone = 'Please provide a valid phone or WhatsApp number.';
+  const phoneCheck = validatePhoneNumber(input.phone || '');
+  if (!phoneCheck.valid) {
+    errors.phone = phoneCheck.error;
   }
 
   const emailCheck = validateNewsletterEmail(input.email || '');
@@ -541,9 +577,9 @@ export function validatePilgrimAuthForm(input: PilgrimAuthInput): PilgrimAuthVal
     if (!input.fullName || input.fullName.trim().length < 2) {
       errors.fullName = 'Please enter your full name (as per passport).';
     }
-    const digitsOnly = (input.phone || '').replace(/[^\d+]/g, '');
-    if (digitsOnly.length < 10) {
-      errors.phone = 'Please enter a valid WhatsApp or phone number.';
+    const phoneCheck = validatePhoneNumber(input.phone || '');
+    if (!phoneCheck.valid) {
+      errors.phone = phoneCheck.error;
     }
   }
 
