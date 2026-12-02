@@ -77,7 +77,7 @@ service cloud.firestore {
         (!('basePriceSharingPkr' in data) || (data.basePriceSharingPkr is int && data.basePriceSharingPkr >= 10000)) &&
         data.isActive is bool &&
         (!('summary' in data) || (data.summary is string && data.summary.size() <= 500)) &&
-        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 750000)) &&
         (!('departureHubs' in data) || (data.departureHubs is list && data.departureHubs.size() <= 10)) &&
         (!('inclusions' in data) || (data.inclusions is list && data.inclusions.size() <= 20)) &&
         (!('itinerary' in data) || (data.itinerary is list && data.itinerary.size() <= 20)) &&
