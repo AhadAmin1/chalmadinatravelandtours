@@ -463,7 +463,7 @@ export function AuthPageView({
                   )}
                 </div>
 
-                <div className={authMode === 'register' ? 'block' : 'hidden'}>
+                <div>
                   <div className="flex items-center justify-between mb-1">
                     <label
                       htmlFor="page-auth-password"
