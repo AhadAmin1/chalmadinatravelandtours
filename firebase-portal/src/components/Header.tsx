@@ -241,19 +241,19 @@ export function Header({
               </AnimatePresence>
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => onOpenAuthPage('login')}
                 aria-label="Login to Pilgrim Portal"
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs sm:text-[13px] font-semibold text-[#142454] hover:text-secondary hover:bg-emerald-50/70 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] sm:text-[13px] font-semibold text-[#142454] hover:text-secondary hover:bg-emerald-50/70 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>Login</span>
               </button>
               <button
                 type="button"
                 onClick={() => onOpenAuthPage('register')}
-                className="inline-flex items-center gap-1 px-3.5 sm:px-4 py-2 rounded-lg bg-secondary hover:bg-emerald-700 text-white text-xs sm:text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-lg bg-secondary hover:bg-emerald-700 text-white text-[11px] sm:text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
               >
                 <span>Sign Up</span>
               </button>
