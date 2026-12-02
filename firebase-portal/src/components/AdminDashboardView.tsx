@@ -663,7 +663,7 @@ export function AdminDashboardView({
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const maxWidth = 1200;
+        const maxWidth = 800;
         const scale = img.width > maxWidth ? maxWidth / img.width : 1;
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(img.width * scale);
@@ -674,7 +674,13 @@ export function AdminDashboardView({
           return;
         }
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const compressed = canvas.toDataURL('image/jpeg', 0.78);
+        let compressed = canvas.toDataURL('image/jpeg', 0.72);
+        if (compressed.length > 350000) {
+          compressed = canvas.toDataURL('image/jpeg', 0.55);
+        }
+        if (compressed.length > 350000) {
+          compressed = canvas.toDataURL('image/jpeg', 0.4);
+        }
         setPkgImageUrl(compressed);
       };
       img.onerror = () => {};
