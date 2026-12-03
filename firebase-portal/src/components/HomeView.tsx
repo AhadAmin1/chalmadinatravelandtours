@@ -323,7 +323,7 @@ export function HomeView({
 
           <BlurFadeText
             as="h1"
-            text="Sacred Umrah, Flights & Global Tours Crafted With Trust"
+            text="Best Umrah, Flights & Global Tours Crafted With Trust"
             className="font-display-lg text-3xl sm:text-5xl lg:text-[54px] lg:leading-[62px] font-extrabold tracking-tight text-[#142454] text-balance"
           />
 
