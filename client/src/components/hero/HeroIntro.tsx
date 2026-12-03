@@ -118,47 +118,59 @@ export function HeroIntro({
       </div>
 
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 w-full">
-        <div className="max-w-3xl text-[#FAF8F3]">
-          <p
-            dir="rtl"
-            lang="ar"
-            className="hero-stagger font-serif-display text-2xl sm:text-3xl text-[#FDE68A] mb-4 tracking-wide"
-          >
-            {t.bismillah}
-          </p>
-
-          <h1 className="hero-stagger font-serif-display text-[clamp(2.25rem,4.5vw,3.9rem)] leading-[1.12] font-bold text-white mb-5">
-            {title}
-          </h1>
-
-          <p className="hero-stagger text-base sm:text-lg text-[#FAF8F3]/90 leading-relaxed max-w-2xl mb-8">
-            {subtitle}
-          </p>
-
-          <div className="hero-stagger flex flex-wrap items-center gap-4">
-            <Link
-              to={isSafeHref(ctaHref) ? ctaHref : '/packages'}
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-[#C9A227] hover:bg-[#B8901D] text-[#0B1736] font-semibold text-sm transition-colors whitespace-nowrap"
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-10">
+          <div className="lg:col-span-8 max-w-3xl text-[#FAF8F3]">
+            <p
+              dir="rtl"
+              lang="ar"
+              className="hero-stagger font-serif-display text-2xl sm:text-3xl text-[#FDE68A] mb-4 tracking-wide"
             >
-              {ctaLabel}
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+              {t.bismillah}
+            </p>
 
-            {secondaryCtaLabel ? (
+            <h1 className="hero-stagger font-serif-display text-[clamp(2.25rem,4.5vw,3.9rem)] leading-[1.12] font-bold text-white mb-5">
+              {title}
+            </h1>
+
+            <p className="hero-stagger text-base sm:text-lg text-[#FAF8F3]/90 leading-relaxed max-w-2xl mb-8">
+              {subtitle}
+            </p>
+
+            <div className="hero-stagger flex flex-wrap items-center gap-4">
               <Link
-                to={isSafeHref(secondaryCtaHref) ? secondaryCtaHref : '/contact'}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg border border-white/40 bg-white/10 hover:bg-white/20 text-white font-medium text-sm backdrop-blur-sm transition-colors whitespace-nowrap"
+                to={isSafeHref(ctaHref) ? ctaHref : '/packages'}
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-[#C9A227] hover:bg-[#B8901D] text-[#0B1736] font-semibold text-sm transition-colors whitespace-nowrap"
               >
-                {secondaryCtaLabel}
+                {ctaLabel}
+                <ArrowRight className="w-4 h-4" />
               </Link>
+
+              {secondaryCtaLabel ? (
+                <Link
+                  to={isSafeHref(secondaryCtaHref) ? secondaryCtaHref : '/contact'}
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg border border-white/40 bg-white/10 hover:bg-white/20 text-white font-medium text-sm backdrop-blur-sm transition-colors whitespace-nowrap"
+                >
+                  {secondaryCtaLabel}
+                </Link>
+              ) : null}
+            </div>
+
+            {licenseNumber ? (
+              <p className="hero-stagger mt-8 text-xs tracking-wide text-[#FDE68A]/85">
+                Licensed Pilgrimage Operator · {licenseNumber}
+              </p>
             ) : null}
           </div>
 
-          {licenseNumber ? (
-            <p className="hero-stagger mt-8 text-xs tracking-wide text-[#FDE68A]/85">
-              Licensed Pilgrimage Operator · {licenseNumber}
-            </p>
-          ) : null}
+          <div className="lg:col-span-4 flex justify-center lg:justify-end">
+            <div className="hero-stagger relative rounded-3xl bg-white/95 backdrop-blur-md p-6 sm:p-8 border border-[#C9A227]/45 shadow-2xl max-w-[260px] sm:max-w-[300px] w-full flex items-center justify-center">
+              <img
+                src="/images/logo.png"
+                alt="Chal Madina Travel and Tours"
+                className="w-full h-auto max-h-[260px] object-contain drop-shadow-sm"
+              />
+            </div>
+          </div>
         </div>
       </div>
     </section>

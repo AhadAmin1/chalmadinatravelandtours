@@ -308,6 +308,11 @@ export function HomeView({
         </div>
 
         <div className="max-w-4xl mx-auto px-gutter relative z-10 flex flex-col items-center text-center gap-5">
+          <img
+            src="/images/logo.png"
+            alt="Chal Madina Travel & Tours"
+            className="w-24 h-24 sm:w-28 sm:h-28 object-contain drop-shadow-md"
+          />
           <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold tracking-wider text-secondary">
             <span>Chal Madina Travel &amp; Tours</span>
             <span aria-hidden="true">·</span>

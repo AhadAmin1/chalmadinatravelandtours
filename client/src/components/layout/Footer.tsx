@@ -51,7 +51,14 @@ export function Footer({ settings, calendar }: FooterProps) {
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
           <div className="md:col-span-4 space-y-3">
-            <h3 className="font-serif-display text-2xl text-white font-bold">{brandName}</h3>
+            <div className="flex items-center gap-3">
+              <img
+                src="/images/logo.png"
+                alt={brandName}
+                className="w-12 h-12 object-contain rounded-xl bg-white/95 p-1 border border-[#C9A227]/40 shadow-sm shrink-0"
+              />
+              <h3 className="font-serif-display text-2xl text-white font-bold">{brandName}</h3>
+            </div>
             {settings?.address ? <p className="text-sm text-white/75 leading-relaxed">{settings.address}</p> : null}
             {settings?.phone ? (
               <p className="text-sm text-white/85 tabular-nums">Phone: {settings.phone}</p>

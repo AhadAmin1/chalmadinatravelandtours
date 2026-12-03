@@ -56,14 +56,11 @@ export function Navbar({ settings }: NavbarProps) {
           to="/"
           className="font-serif-display text-xl sm:text-2xl font-bold tracking-tight whitespace-nowrap shrink-0 flex items-center gap-2.5"
         >
-          <span
-            aria-hidden="true"
-            className="w-7 h-7 rounded-md bg-[#0F5132] text-[#C9A227] flex items-center justify-center border border-[#C9A227]/40 shrink-0"
-          >
-            <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor">
-              <path d="M12 2L4 9v13h16V9l-8-7zm0 3.2L17.5 10H6.5L12 5.2zM9 20v-6h6v6H9z" />
-            </svg>
-          </span>
+          <img
+            src="/images/logo.png"
+            alt={brandName}
+            className="w-9 h-9 object-contain rounded-lg bg-white/95 p-0.5 border border-[#C9A227]/40 shadow-sm shrink-0"
+          />
           <span>{brandName}</span>
         </Link>
 
