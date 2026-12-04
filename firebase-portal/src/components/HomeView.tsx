@@ -309,28 +309,29 @@ export function HomeView({
 
         <div className="max-w-4xl mx-auto px-gutter relative z-10 flex flex-col items-center text-center gap-5">
           <img
-            src="/images/logo.png"
-            alt="Chal Madina Travel & Tours"
-            className="w-24 h-24 sm:w-28 sm:h-28 object-contain drop-shadow-md"
+            src="/images/hero-brand-logo.png"
+            alt="Chal Madina Travel & Tours — GL-4678"
+            className="w-full max-w-[420px] sm:max-w-[560px] lg:max-w-[620px] h-auto object-contain drop-shadow-md mb-1"
           />
-          <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold tracking-wider text-secondary">
+
+          <BlurFadeText
+            as="h1"
+            text="Best Umrah, Flights & Global Tours Crafted With Trust"
+            className="font-display-lg text-xl sm:text-3xl lg:text-[34px] lg:leading-[42px] font-extrabold tracking-tight text-[#142454] text-balance"
+          />
+
+          <p className="text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed">
+            December Winter &amp; Rajab 15-Day Umrah groups starting from PKR 255,000, live airline
+            seat booking, and guided international tours from Ayesha Manzil, Karachi.
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold tracking-wider text-secondary/90">
             <span>Chal Madina Travel &amp; Tours</span>
             <span aria-hidden="true">·</span>
             <span>The Name of Trust</span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">{OFFICE_INFO.licenseNumber}</span>
           </div>
-
-          <BlurFadeText
-            as="h1"
-            text="Best Umrah, Flights & Global Tours Crafted With Trust"
-            className="font-display-lg text-3xl sm:text-5xl lg:text-[54px] lg:leading-[62px] font-extrabold tracking-tight text-[#142454] text-balance"
-          />
-
-          <p className="text-base sm:text-lg text-slate-600 max-w-2xl leading-relaxed">
-            December Winter &amp; Rajab 15-Day Umrah groups starting from PKR 255,000, live airline
-            seat booking, and guided international tours from Ayesha Manzil, Karachi.
-          </p>
 
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs sm:text-sm font-semibold text-secondary">
             <span className="inline-flex items-center gap-1.5">
