@@ -214,10 +214,13 @@ export interface FlightSchedule {
 export type PaymentMethod =
   | 'wallet'
   | 'raast_bank'
-  | 'jazzcash'
-  | 'easypaisa'
   | 'card'
-  | 'office_cash';
+  | 'office_cash'
+  // Legacy values remain for reading old payment history, but are no longer available for new payments.
+  | 'jazzcash'
+  | 'easypaisa';
+
+export type OnlinePaymentMethod = 'raast_bank' | 'card';
 
 export type PaymentStatus =
   | 'unpaid'
@@ -262,7 +265,7 @@ export interface PaymentTransaction {
 }
 
 export interface OnlinePaymentChannel {
-  id: Exclude<PaymentMethod, 'wallet' | 'office_cash'>;
+  id: OnlinePaymentMethod;
   label: string;
   shortLabel: string;
   accountTitle: string;
@@ -314,24 +317,6 @@ export const ONLINE_PAYMENT_CHANNELS: OnlinePaymentChannel[] = [
     bankOrRail: 'Bank AL Habib · UBL · Bank Makramah',
     instructions: 'Transfer to any one official account listed above and enter the transfer reference / RRN.',
     bankAccounts: OFFICIAL_BANK_ACCOUNTS,
-  },
-  {
-    id: 'jazzcash',
-    label: 'JazzCash Business Wallet',
-    shortLabel: 'JazzCash',
-    accountTitle: 'CHAL MADINA TRAVEL KARACHI',
-    accountNumber: '0312-2123279',
-    bankOrRail: 'JazzCash Merchant / Till Account',
-    instructions: 'Send via JazzCash App or Raast to 0312-2123279 and paste your JazzCash TID.',
-  },
-  {
-    id: 'easypaisa',
-    label: 'EasyPaisa Merchant Account',
-    shortLabel: 'EasyPaisa',
-    accountTitle: 'CHAL MADINA TRAVEL & TOURS',
-    accountNumber: '0312-2123279',
-    bankOrRail: 'EasyPaisa Telenor Microfinance',
-    instructions: 'Transfer via EasyPaisa App and enter the transaction ID for instant finance verification.',
   },
   {
     id: 'card',

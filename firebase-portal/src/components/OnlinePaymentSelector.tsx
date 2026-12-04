@@ -1,4 +1,4 @@
-import { Check, Copy, CreditCard, Landmark, Smartphone, Store } from 'lucide-react';
+import { Check, Copy, CreditCard, Landmark, Store } from 'lucide-react';
 import { useState } from 'react';
 import { ONLINE_PAYMENT_CHANNELS, type PaymentMethod } from '../data/pilgrimageData';
 import { OfficialBankAccounts } from './OfficialBankAccounts';
@@ -19,8 +19,6 @@ const METHOD_OPTIONS: {
   icon: typeof Landmark;
 }[] = [
   { id: 'raast_bank', label: 'Bank Transfer', badge: 'IBAN', icon: Landmark },
-  { id: 'jazzcash', label: 'JazzCash', badge: 'Mobile', icon: Smartphone },
-  { id: 'easypaisa', label: 'EasyPaisa', badge: 'Mobile', icon: Smartphone },
   { id: 'card', label: 'Visa / Card', badge: 'Online', icon: CreditCard },
   { id: 'office_cash', label: 'Pay Later', badge: 'Office', icon: Store },
 ];

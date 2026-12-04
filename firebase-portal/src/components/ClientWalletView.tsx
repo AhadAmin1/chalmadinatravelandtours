@@ -10,7 +10,6 @@ import {
   Landmark,
   Plus,
   ShieldCheck,
-  Smartphone,
   Wallet,
   XCircle,
 } from 'lucide-react';
@@ -18,7 +17,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ONLINE_PAYMENT_CHANNELS,
   type BookingRecord,
-  type PaymentMethod,
+  type OnlinePaymentMethod,
   type PaymentTransaction,
   type WalletAccount,
 } from '../data/pilgrimageData';
@@ -60,9 +59,7 @@ export function ClientWalletView({
   const [myBookings, setMyBookings] = useState<BookingRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [topupMethod, setTopupMethod] = useState<
-    Exclude<PaymentMethod, 'wallet' | 'office_cash'>
-  >('raast_bank');
+  const [topupMethod, setTopupMethod] = useState<OnlinePaymentMethod>('raast_bank');
   const [topupAmount, setTopupAmount] = useState<number>(50000);
   const [transactionRef, setTransactionRef] = useState('');
   const [accountTitle, setAccountTitle] = useState('');
@@ -257,7 +254,7 @@ export function ClientWalletView({
           </h1>
           <p className="text-sm text-slate-600 max-w-md leading-relaxed">
             Sign in with Google or your Pilgrim Account to view your live PKR balance, deposit via
-            our official bank accounts, JazzCash, EasyPaisa, or Card, and settle Umrah or Flight bookings
+            our official bank accounts or Card, and settle Umrah or Flight bookings
             in one click.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
@@ -365,7 +362,7 @@ export function ClientWalletView({
               {formatPkr(wallet?.totalCreditedPkr ?? 0)}
             </div>
             <span className="text-[11px] text-slate-500 mt-1 block">
-              Verified bank, JazzCash &amp; card deposits
+              Verified bank &amp; card deposits
             </span>
           </div>
 
@@ -398,7 +395,7 @@ export function ClientWalletView({
                 <p className="text-xs text-slate-500">
                   {resubmittingPayment
                     ? `Replacement proof for ${resubmittingPayment.bookingRef}. Enter the corrected transfer details.`
-                    : 'Official Bank Accounts, JazzCash, EasyPaisa, or Card'}
+                    : 'Official Bank Accounts or Card'}
                 </p>
               </div>
             </div>
@@ -419,9 +416,7 @@ export function ClientWalletView({
                 const Icon =
                   ch.id === 'raast_bank'
                     ? Landmark
-                    : ch.id === 'card'
-                      ? CreditCard
-                      : Smartphone;
+                    : CreditCard;
                 return (
                   <button
                     key={ch.id}
@@ -611,7 +606,7 @@ export function ClientWalletView({
 
               {transactions.length === 0 ? (
                 <div className="p-8 text-center text-sm text-slate-500">
-                  No wallet transactions recorded yet. Submit a Raast, JazzCash, EasyPaisa, or Card
+                  No wallet transactions recorded yet. Submit an official bank transfer or Card
                   top-up on the left to fund your Pilgrim Wallet.
                 </div>
               ) : (
@@ -711,7 +706,7 @@ export function ClientWalletView({
                                       disabled={pendingReplacement}
                                       onClick={() => {
                                         setResubmittingPayment(tx);
-                                        setTopupMethod(tx.method as Exclude<PaymentMethod, 'wallet' | 'office_cash'>);
+                                        setTopupMethod(tx.method === 'card' ? 'card' : 'raast_bank');
                                         setTopupAmount(tx.amountPkr);
                                         setTransactionRef('');
                                         setAccountTitle('');

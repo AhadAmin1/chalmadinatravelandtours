@@ -269,6 +269,7 @@ service cloud.firestore {
         (isVerifiedUser() && existing().ownerUid == request.auth.uid) ||
         (isVerifiedUser() && existing().assignedAgentEmail == request.auth.token.email);
       allow create: if isValidId(bookingId) && isValidBooking(incoming()) &&
+        (!('paymentMethod' in incoming()) || incoming().paymentMethod in ['wallet', 'raast_bank', 'card', 'office_cash']) &&
         incoming().id == bookingId &&
         incoming().currentStage == 'booking_logged' &&
         (
@@ -376,6 +377,7 @@ service cloud.firestore {
         isVerifiedUser() && existing().ownerUid == request.auth.uid
       );
       allow create: if isValidId(paymentId) && isValidPayment(incoming()) &&
+        incoming().method in ['wallet', 'raast_bank', 'card', 'office_cash'] &&
         incoming().id == paymentId &&
         (
           isAdmin() ||

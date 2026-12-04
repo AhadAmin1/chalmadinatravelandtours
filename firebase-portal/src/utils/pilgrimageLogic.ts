@@ -772,12 +772,18 @@ export function validatePaymentSubmission(input: PaymentSubmissionInput): {
   if (!Number.isFinite(input.amountPkr) || input.amountPkr < 500 || input.amountPkr > 25000000) {
     return { valid: false, error: 'Payment amount must be between PKR 500 and PKR 25,000,000.' };
   }
+  if (input.method === 'jazzcash' || input.method === 'easypaisa') {
+    return {
+      valid: false,
+      error: 'This payment method is no longer available. Choose official bank transfer or Card.',
+    };
+  }
   if (input.method === 'wallet') {
     const balance = input.walletBalancePkr ?? 0;
     if (balance < input.amountPkr) {
       return {
         valid: false,
-        error: `Insufficient Pilgrim Wallet balance (${formatPkr(balance)}). Top up or pick Raast/JazzCash/EasyPaisa.`,
+        error: `Insufficient Pilgrim Wallet balance (${formatPkr(balance)}). Top up using official bank transfer or Card.`,
       };
     }
     return { valid: true };

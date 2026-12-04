@@ -54,6 +54,7 @@ test('official bank transfer lists the three supplied bank accounts', () => {
     },
   ]);
   assert.equal(ONLINE_PAYMENT_CHANNELS.find((channel) => channel.id === 'raast_bank')?.bankAccounts?.length, 3);
+  assert.deepEqual(ONLINE_PAYMENT_CHANNELS.map((channel) => channel.id), ['raast_bank', 'card']);
 });
 
 test('an empty Admin promo list hides homepage promos instead of restoring defaults', () => {
@@ -314,6 +315,22 @@ test('validatePaymentSubmission checks wallet sufficiency, TID reference, and li
       method: 'jazzcash',
       amountPkr: 50000,
       transactionRef: 'TID-8849201',
+    }).valid,
+    false
+  );
+  assert.equal(
+    validatePaymentSubmission({
+      method: 'easypaisa',
+      amountPkr: 50000,
+      transactionRef: 'TID-8849201',
+    }).valid,
+    false
+  );
+  assert.equal(
+    validatePaymentSubmission({
+      method: 'card',
+      amountPkr: 50000,
+      transactionRef: 'VISA-8849201',
     }).valid,
     true
   );

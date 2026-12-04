@@ -27,6 +27,7 @@ import {
   type BookingStage,
   type FlightSchedule,
   type HomePageContent,
+  type OnlinePaymentMethod,
   type PaymentMethod,
   type PaymentStatus,
   type PaymentTransaction,
@@ -505,10 +506,11 @@ export async function createBookingAndTracker(params: {
   const safeRef = params.booking.referenceCode.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 40);
 
   const requestedMethod: PaymentMethod = params.booking.paymentMethod || 'office_cash';
+  if (requestedMethod === 'jazzcash' || requestedMethod === 'easypaisa') {
+    throw new Error('This payment method is no longer available. Choose official bank transfer or Card.');
+  }
   const isOnlineNonWallet =
     requestedMethod === 'raast_bank' ||
-    requestedMethod === 'jazzcash' ||
-    requestedMethod === 'easypaisa' ||
     requestedMethod === 'card';
 
   const paymentAmount = Math.max(
@@ -931,7 +933,7 @@ export async function submitWalletTopupRequest(params: {
   uid: string;
   userEmail: string;
   customerName: string;
-  method: Exclude<PaymentMethod, 'wallet' | 'office_cash'>;
+  method: OnlinePaymentMethod;
   amountPkr: number;
   transactionRef: string;
   accountTitle?: string;
@@ -967,7 +969,7 @@ export async function submitWalletTopupRequest(params: {
 export async function resubmitRejectedPaymentProof(params: {
   payment: PaymentTransaction;
   uid: string;
-  method: Exclude<PaymentMethod, 'wallet' | 'office_cash'>;
+  method: OnlinePaymentMethod;
   amountPkr: number;
   transactionRef: string;
   accountTitle?: string;

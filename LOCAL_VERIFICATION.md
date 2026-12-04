@@ -108,3 +108,12 @@ The same JSON behavior was verified through Vite’s `/api` proxy. The HTTP chec
 - `npm run lint`: PASS. `npm run build`: PASS, with existing large-chunk and ineffective dynamic-import warnings.
 - Local HTTP checks at `http://127.0.0.1:3100`: `GET /` returned 200 HTML; `GET /api/health` returned 200 JSON; `GET /api/admin/firebase-status` returned 200 JSON with `not_configured` and no credential values.
 - A fresh `npm run dev` attempt encountered `EADDRINUSE` because port 3100/HMR 24679 was already occupied. The existing localhost service answered the checks above; no process was terminated. No production Firebase operation or deployment was performed.
+
+## JazzCash and EasyPaisa removal
+
+- Direct localhost Vite module requests returned HTTP 200 JavaScript for checkout and wallet; neither served module contains JazzCash/EasyPaisa option labels.
+- The payment-channel source now exposes only `raast_bank` and `card`. Validation rejects new JazzCash/EasyPaisa submissions; booking creation also rejects retired method values.
+- Firestore rules were updated locally to deny creating new bookings/payment records with retired methods. Rules lint passed. The rules were not deployed; the Firebase Emulator was not used for this change, so rule evaluation against an emulator remains unverified.
+- Existing transactions remain intact and keep their historical method labels. If a rejected legacy transaction is resubmitted, the form selects official bank transfer by default.
+- `npm run lint`: PASS. `npm run build`: PASS (existing bundle-size/dynamic-import warnings only). Unit tests: 16 passed, 0 failed. `GET /api/health` at localhost:3100 returned HTTP 200 JSON.
+- The `npm run dev` process was not restarted because port 3100 was already serving the local app; no other process was stopped. No production data or live rules were changed.

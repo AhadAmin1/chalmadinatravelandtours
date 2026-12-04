@@ -1058,7 +1058,7 @@ export function AdminDashboardView({
 
       const messageText =
         mode === 'payment_pending'
-          ? `Assalamu Alaikum ${booking.customerName},\n\nYour booking ${booking.referenceCode} (${booking.title}) is currently marked as PAYMENT PENDING.\nPlease complete your online payment via one of our official bank accounts, JazzCash, EasyPaisa, or Card and share your transfer reference so we can confirm your Booking Logged status.`
+          ? `Assalamu Alaikum ${booking.customerName},\n\nYour booking ${booking.referenceCode} (${booking.title}) is currently marked as PAYMENT PENDING.\nPlease complete your online payment via one of our official bank accounts or Card and share your transfer reference so we can confirm your Booking Logged status.`
           : mode === 'payment_verified'
             ? `Assalamu Alaikum ${booking.customerName},\n\nAlhamdulillah! Your payment for ${booking.referenceCode} (${booking.title}) has been received and verified.\nYour request status is now: BOOKING LOGGED.\nTrack anytime at Chal Madina Tracker (PIN: ${booking.verificationPin}).`
             : `Assalamu Alaikum ${booking.customerName},\n\nRegarding your request ${booking.referenceCode} (${booking.title}): seats are currently unavailable on the selected batch. Please reply on WhatsApp (${OFFICE_INFO.phoneDisplay}) so we can offer the next available dates/seats.`;
@@ -1745,7 +1745,7 @@ export function AdminDashboardView({
                       {formatPkr(verifiedRevenuePkr)}
                     </div>
                     <span className="text-[11px] text-slate-500">
-                      Settled across Raast, JazzCash, EasyPaisa &amp; Card
+                      Settled across official bank transfer &amp; Card
                     </span>
                   </div>
 
@@ -1936,7 +1936,7 @@ export function AdminDashboardView({
                               : 'Inspect Client Wallets & Ledger'}
                           </div>
                           <div className="text-[11px] text-slate-500">
-                            Approve Raast, JazzCash, EasyPaisa &amp; wallet top-ups
+                            Approve bank/card payments &amp; wallet top-ups
                           </div>
                         </div>
                       </button>
@@ -1988,7 +1988,7 @@ export function AdminDashboardView({
                         Recent Online Payments &amp; Wallet Activity
                       </h2>
                       <p className="text-xs text-slate-500">
-                        Latest Raast, JazzCash, EasyPaisa, Card &amp; Pilgrim Wallet settlements
+                        Latest bank, Card &amp; Pilgrim Wallet settlements
                       </p>
                     </div>
                     <button

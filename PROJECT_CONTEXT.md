@@ -88,3 +88,9 @@ Customer/admin sign-in, the live Firebase read path in a browser, Firestore book
 - The supplied Bank AL Habib, UBL, and Bank Makramah details are centralized in `firebase-portal/src/data/pilgrimageData.ts` as `OFFICIAL_BANK_ACCOUNTS`.
 - A shared `OfficialBankAccounts` component renders account title, branch, account number, and IBAN with copy buttons in booking checkout and the customer wallet. The old Meezan account number and IBAN were removed; payment labels and related promo wording now use generic official bank-transfer wording.
 - This is static customer-facing payment information. No Firebase records, customer data, or live website were changed. Regression coverage asserts the three supplied accounts and their availability in the bank-transfer channel.
+
+## Retired mobile wallet payment methods
+
+- JazzCash and EasyPaisa were removed from `ONLINE_PAYMENT_CHANNELS`; checkout and wallet now offer official bank transfer and card only.
+- Booking creation, wallet top-up, and rejected-proof resubmission paths use the active `OnlinePaymentMethod` type. Legacy values are rejected by validation and booking creation. Local Firestore rules also reject new booking/payment documents that select the retired methods.
+- Legacy method values and display labels remain only to read historical transactions. No customer records were deleted or rewritten. Firestore rules were changed locally and were not deployed to the production project.
