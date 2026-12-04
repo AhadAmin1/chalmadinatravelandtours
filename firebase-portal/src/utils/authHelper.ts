@@ -9,6 +9,7 @@ import {
 } from 'firebase/auth';
 import type { PilgrimUser } from '../components/Modals';
 import { OFFICE_INFO } from '../data/pilgrimageData';
+import { apiRequest } from '../lib/apiRequest';
 
 const PENDING_GOOGLE_KEY_STORAGE = 'cm_pending_google_admin_key_v1';
 
@@ -67,23 +68,21 @@ export async function verifyAdminAccessKey(
   }
 
   try {
-    const res = await fetch('/api/admin/verify-key', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key: trimmed }),
-    });
-    const data = (await res.json().catch(() => ({}))) as {
+    const data = await apiRequest<{
       ok?: boolean;
       valid?: boolean;
       token?: string;
       staffToken?: string;
       expiresAt?: number;
       error?: string;
-    };
+    }>('/api/admin/verify-key', {
+      method: 'POST',
+      body: { key: trimmed },
+    });
 
     const sessionToken = data.staffToken || data.token;
     const isValid = Boolean(data.ok || data.valid);
-    if (!res.ok || !isValid || !sessionToken) {
+    if (!isValid || !sessionToken) {
       return { ok: false, error: data.error || 'Invalid Admin Access Key.' };
     }
 

@@ -1,11 +1,13 @@
-import type {
-  DepartureHub,
-  FlightSchedule,
-  PackageTier,
-  PaymentMethod,
-  PaymentStatus,
-  RoomSharing,
-  UmrahPackage,
+import {
+  HAJJ_SCHEMES,
+  type DepartureHub,
+  type FlightSchedule,
+  type HajjScheme,
+  type PackageTier,
+  type PaymentMethod,
+  type PaymentStatus,
+  type RoomSharing,
+  type UmrahPackage,
 } from '../data/pilgrimageData';
 import {
   PROMO_DEALS,
@@ -373,6 +375,75 @@ export interface PromoApplyResult {
   message: string;
 }
 
+const PROMO_STORAGE_KEY = 'chal_madina_admin_promos_v1';
+const PROMO_STORAGE_EVENT = 'chal-madina-admin-promos-updated';
+const HAJJ_STORAGE_KEY = 'chal_madina_admin_hajj_schemes_v1';
+
+export function getStoredPromoDeals(): PromoDeal[] {
+  try {
+    const raw = localStorage.getItem(PROMO_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as PromoDeal[];
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  const has5k = PROMO_DEALS.some((d) => d.code === 'CHALMADINA5K');
+  return has5k
+    ? PROMO_DEALS
+    : [
+        {
+          code: 'CHALMADINA5K',
+          title: 'Chal Madina PKR 5,000 Off',
+          subtitle: 'Flat PKR 5,000 instant discount for eligible client bookings.',
+          partnerTag: 'Chal Madina',
+          discountType: 'flat',
+          value: 5000,
+          minSpendPkr: 25000,
+          maxDiscountPkr: 5000,
+          category: 'all',
+          validTill: '2026-12-31',
+          badge: 'PKR 5,000 OFF',
+        },
+        ...PROMO_DEALS,
+      ];
+}
+
+export function saveStoredPromoDeals(deals: PromoDeal[]): void {
+  try {
+    localStorage.setItem(PROMO_STORAGE_KEY, JSON.stringify(deals));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(PROMO_STORAGE_EVENT));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export const PROMO_DEALS_UPDATED_EVENT = PROMO_STORAGE_EVENT;
+
+export function getStoredHajjSchemes(): HajjScheme[] {
+  try {
+    const raw = localStorage.getItem(HAJJ_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as HajjScheme[];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return HAJJ_SCHEMES;
+}
+
+export function saveStoredHajjSchemes(schemes: HajjScheme[]): void {
+  try {
+    localStorage.setItem(HAJJ_STORAGE_KEY, JSON.stringify(schemes));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function applyPromoCode(
   rawCode: string,
   subtotalPkr: number,
@@ -387,13 +458,14 @@ export function applyPromoCode(
       message: 'Enter a promo code to apply discount.',
     };
   }
-  const deal = PROMO_DEALS.find((d) => d.code === code);
+  const deals = getStoredPromoDeals();
+  const deal = deals.find((d) => d.code === code);
   if (!deal) {
     return {
       valid: false,
       discountPkr: 0,
       finalAmountPkr: subtotalPkr,
-      message: 'Promo code not recognized. Try SASTAUMRAH5K, MEEZAN5, FAMILY10K, or BUS10.',
+      message: 'This promo code is not active. Check the currently available offers.',
     };
   }
   if (deal.category !== 'all' && deal.category !== category) {
@@ -659,7 +731,7 @@ export function formatPaymentMethodLabel(method?: PaymentMethod): string {
     case 'wallet':
       return 'Pilgrim Wallet (PKR)';
     case 'raast_bank':
-      return 'Raast / Meezan Bank IBAN';
+      return 'Official Bank Transfer';
     case 'jazzcash':
       return 'JazzCash Wallet';
     case 'easypaisa':

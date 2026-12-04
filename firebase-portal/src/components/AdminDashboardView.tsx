@@ -10,6 +10,7 @@ import {
   Clock,
   Copy,
   CreditCard,
+  DollarSign,
   ExternalLink,
   FileText,
   Globe,
@@ -33,6 +34,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   AIRLINE_PARTNERS,
   BOOKING_STAGES,
+  DEFAULT_HOME_PAGE_CONTENT,
   DEFAULT_SEO_CONFIG,
   DEFAULT_SMTP_CONFIG,
   OFFICE_INFO,
@@ -40,6 +42,7 @@ import {
   type BookingRecord,
   type BookingStage,
   type FlightSchedule,
+  type HomePageContent,
   type PaymentTransaction,
   type PilgrimReview,
   type ReviewStatus,
@@ -48,12 +51,14 @@ import {
   type UmrahPackage,
 } from '../data/pilgrimageData';
 import { PRIMARY_ADMIN_EMAIL, auth, googleProvider, isFirebaseConfigured } from '../lib/firebase';
+import { apiRequest } from '../lib/apiRequest';
 import {
   deleteAgentAdmin,
   deleteFlightAdmin,
   deletePackageAdmin,
   deleteReviewAdmin,
   getSmtpConfigAdmin,
+  getCustomerProfileAdmin,
   listAgentsAdmin,
   listBookingsForStaff,
   listLoggedInUsersAdmin,
@@ -63,6 +68,7 @@ import {
   reviewPaymentAdmin,
   saveAgentAdmin,
   saveFlightAdmin,
+  saveHomePageContentAdmin,
   savePackageAdmin,
   saveReviewAdmin,
   saveSeoConfigAdmin,
@@ -78,7 +84,13 @@ import {
   formatPaymentMethodLabel,
   formatPaymentStatusLabel,
   formatPkr,
+  getStoredHajjSchemes,
+  getStoredPromoDeals,
+  saveStoredHajjSchemes,
+  saveStoredPromoDeals,
 } from '../utils/pilgrimageLogic';
+import type { HajjScheme } from '../data/pilgrimageData';
+import type { PromoDeal } from '../data/sastaticketData';
 import { BrandMark } from './BrandMark';
 import { SafeImage } from './SafeImage';
 
@@ -88,11 +100,16 @@ export type AdminTab =
   | 'payments'
   | 'users'
   | 'packages'
+  | 'hajj'
   | 'flights'
+  | 'promos'
   | 'reviews'
   | 'agents'
+  | 'notifications'
   | 'smtp'
-  | 'seo';
+  | 'homepage'
+  | 'seo'
+  | 'help';
 
 export const ADMIN_TABS: AdminTab[] = [
   'overview',
@@ -100,18 +117,30 @@ export const ADMIN_TABS: AdminTab[] = [
   'payments',
   'users',
   'packages',
+  'hajj',
   'flights',
+  'promos',
   'reviews',
   'agents',
+  'notifications',
   'smtp',
+  'homepage',
   'seo',
+  'help',
 ];
+
+type FirebaseAdminConnection = {
+  status: 'checking' | 'connected' | 'not_configured' | 'connection_failed';
+  projectId?: string;
+  message?: string;
+};
 
 interface AdminDashboardViewProps {
   firebaseUser: User | null;
   packages: UmrahPackage[];
   flights: FlightSchedule[];
   seoConfig: SeoConfig;
+  homepageContent: HomePageContent;
   initialTab?: AdminTab;
   onTabChange?: (tab: AdminTab) => void;
   staffKeyUnlocked?: boolean;
@@ -124,6 +153,7 @@ export function AdminDashboardView({
   packages,
   flights,
   seoConfig,
+  homepageContent,
   initialTab = 'overview',
   onTabChange,
   staffKeyUnlocked = false,
@@ -133,6 +163,55 @@ export function AdminDashboardView({
   const [role, setRole] = useState<StaffRole>('customer');
   const [checkingRole, setCheckingRole] = useState(true);
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
+  const [rejectingPayment, setRejectingPayment] = useState<PaymentTransaction | null>(null);
+  const [rejectionReason, setRejectionReason] = useState('');
+  const [notifications, setNotifications] = useState<
+    Array<{
+      id: string;
+      customerName: string;
+      email: string;
+      bookingRef: string;
+      type: 'payment_approved' | 'payment_rejected';
+      subject: string;
+      message: string;
+      sentAt: string;
+      channel: 'Email (SMTP)';
+      status: 'accepted' | 'failed';
+      failureReason?: string;
+    }>
+  >(() => {
+    try {
+      const raw = localStorage.getItem('chal_madina_notifications_v1');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [receiptPayment, setReceiptPayment] = useState<typeof filteredPayments[number] | null>(null);
+  const [hajjSchemes, setHajjSchemes] = useState<HajjScheme[]>(() => getStoredHajjSchemes());
+  const [newHajj, setNewHajj] = useState({
+    title: '',
+    category: 'Short Shifting',
+    durationDays: 20,
+    pricePkr: 1450000,
+    maktab: 'Category B — Azizia & Mina',
+    makkahHotel: '',
+    madinahHotel: '',
+    shiftingType: 'Short-Stay Executive' as HajjScheme['shiftingType'],
+    quotaStatus: 'Open for 1447 AH' as HajjScheme['quotaStatus'],
+    highlights: 'Direct Saudia Flight, Buffet Meals, Maktab Transport',
+  });
+
+  const [promoDeals, setPromoDeals] = useState<PromoDeal[]>(() => getStoredPromoDeals());
+  const [newPromo, setNewPromo] = useState({
+    code: '',
+    title: '',
+    value: 5000,
+    minSpendPkr: 25000,
+    category: 'all' as PromoDeal['category'],
+    validTill: '2026-12-31',
+  });
+
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [topbarMenuOpen, setTopbarMenuOpen] = useState(false);
   const topbarMenuRef = useRef<HTMLDivElement>(null);
@@ -149,6 +228,8 @@ export function AdminDashboardView({
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [payments, setPayments] = useState<PaymentTransaction[]>([]);
   const [loggedInUsers, setLoggedInUsers] = useState<LoggedInUserRecord[]>([]);
+  const [selectedUserProfile, setSelectedUserProfile] = useState<Record<string, unknown> | null>(null);
+  const [userActionUid, setUserActionUid] = useState<string | null>(null);
   const [agents, setAgents] = useState<AgentProfile[]>([]);
   const [reviews, setReviews] = useState<PilgrimReview[]>([]);
   const [smtpCfg, setSmtpCfg] = useState<SmtpConfig>(DEFAULT_SMTP_CONFIG);
@@ -157,8 +238,12 @@ export function AdminDashboardView({
     envUserConfigured: boolean;
     envPassConfigured: boolean;
   } | null>(null);
+  const [firebaseAdminConnection, setFirebaseAdminConnection] = useState<FirebaseAdminConnection | null>(null);
+  const [checkingFirebaseAdminConnection, setCheckingFirebaseAdminConnection] = useState(false);
   const [testEmailRecipient, setTestEmailRecipient] = useState(PRIMARY_ADMIN_EMAIL);
 
+  const [homepageForm, setHomepageForm] = useState<HomePageContent>(homepageContent || DEFAULT_HOME_PAGE_CONTENT);
+  const [savingHomepage, setSavingHomepage] = useState(false);
   const [seoForm, setSeoForm] = useState<SeoConfig>(seoConfig || DEFAULT_SEO_CONFIG);
 
   // Admin Access Key Management State
@@ -221,6 +306,10 @@ export function AdminDashboardView({
   }, [seoConfig]);
 
   useEffect(() => {
+    setHomepageForm(homepageContent || DEFAULT_HOME_PAGE_CONTENT);
+  }, [homepageContent]);
+
+  useEffect(() => {
     setActiveTab(initialTab);
     setMobileDrawerOpen(false);
   }, [initialTab]);
@@ -248,12 +337,9 @@ export function AdminDashboardView({
 
   const fetchKeyStatus = async () => {
     try {
-      const res = await fetch('/api/admin/key-status');
-      if (res.ok) {
-        const data = (await res.json()) as { configured?: boolean; source?: string };
-        setKeyConfigured(Boolean(data.configured));
-        setKeySource(data.source || 'none');
-      }
+      const data = await apiRequest<{ configured?: boolean; source?: string }>('/api/admin/key-status');
+      setKeyConfigured(Boolean(data.configured));
+      setKeySource(data.source || 'none');
     } catch {
       // Ignore network status failure
     }
@@ -262,6 +348,31 @@ export function AdminDashboardView({
   useEffect(() => {
     void fetchKeyStatus();
   }, []);
+
+  const refreshFirebaseAdminConnection = async () => {
+    setCheckingFirebaseAdminConnection(true);
+    setFirebaseAdminConnection({ status: 'checking', message: 'Checking Firebase Admin and Firestore access…' });
+    try {
+      const result = await apiRequest<FirebaseAdminConnection>('/api/admin/firebase-status');
+      setFirebaseAdminConnection(result);
+    } catch (err) {
+      setFirebaseAdminConnection({
+        status: 'connection_failed',
+        message: err instanceof Error ? err.message : 'Could not check Firebase Admin connection.',
+      });
+    } finally {
+      setCheckingFirebaseAdminConnection(false);
+    }
+  };
+
+  useEffect(() => {
+    const isPrimaryAdmin = firebaseUser?.email?.toLowerCase() === PRIMARY_ADMIN_EMAIL.toLowerCase();
+    if (role === 'admin' && isPrimaryAdmin) {
+      void refreshFirebaseAdminConnection();
+    } else {
+      setFirebaseAdminConnection(null);
+    }
+  }, [role, firebaseUser?.uid, firebaseUser?.email]);
 
   const selectTab = (tab: AdminTab) => {
     setActiveTab(tab);
@@ -330,16 +441,10 @@ export function AdminDashboardView({
         }
 
         try {
-          const idToken = await user.getIdToken();
-          const envRes = await fetch('/api/admin/smtp-status', {
-            headers: { Authorization: `Bearer ${idToken}` },
-          });
-          if (envRes.ok) {
-            const envJson = await envRes.json();
-            setSmtpEnvStatus(envJson);
-          }
+          const envJson = await apiRequest<typeof smtpEnvStatus>('/api/admin/smtp-status');
+          setSmtpEnvStatus(envJson);
         } catch {
-          // Optional server check
+          setSmtpEnvStatus(null);
         }
       }
 
@@ -470,19 +575,18 @@ export function AdminDashboardView({
     setGateKeyLoading(true);
     setGateKeyError(null);
     try {
-      const res = await fetch('/api/admin/claim-key', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      const data = (await res.json().catch(() => ({}))) as {
+      const data = await apiRequest<{
         generatedKey?: string;
         token?: string;
         staffToken?: string;
         expiresAt?: number;
         error?: string;
-      };
+      }>('/api/admin/claim-key', {
+        method: 'POST',
+        body: {},
+      });
       const sessionToken = data.staffToken || data.token;
-      if (!res.ok || !data.generatedKey || !sessionToken) {
+      if (!data.generatedKey || !sessionToken) {
         setGateKeyError(data.error || 'Could not claim initial key.');
         return;
       }
@@ -500,20 +604,11 @@ export function AdminDashboardView({
     if (!firebaseUser) return;
     setErrorNotice(null);
     try {
-      const idToken = await firebaseUser.getIdToken();
-      const res = await fetch('/api/admin/generate-key', {
+      const data = await apiRequest<{ generatedKey?: string; error?: string }>('/api/admin/generate-key', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({}),
+        body: {},
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        generatedKey?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.generatedKey) {
+      if (!data.generatedKey) {
         setErrorNotice(data.error || 'Only the Primary Admin can generate or rotate the key.');
         return;
       }
@@ -623,25 +718,144 @@ export function AdminDashboardView({
     }
   };
 
+  const callUserAdminApi = async (uid: string, action: string, method = 'POST', body?: unknown) => {
+    if (!firebaseUser) throw new Error('Super Admin sign-in required.');
+    return apiRequest<{ error?: string; user?: Record<string, unknown> }>(
+      `/api/admin/users/${encodeURIComponent(uid)}${action ? `/${action}` : ''}`,
+      {
+      method,
+      body,
+      },
+    );
+  };
+
+  const handleUserAction = async (user: LoggedInUserRecord, action: string) => {
+    if (firebaseUser?.email?.toLowerCase() !== PRIMARY_ADMIN_EMAIL.toLowerCase()) {
+      setErrorNotice('Only the primary Super Admin can manage Firebase Authentication accounts.');
+      return;
+    }
+    if (action === 'delete' && !window.confirm(`Delete the sign-in account for ${user.fullName}? Booking and payment history will be kept.`)) return;
+    setUserActionUid(user.uid);
+    setErrorNotice(null);
+    try {
+      if (action === 'view') {
+        const data = await getCustomerProfileAdmin(user.uid);
+        setSelectedUserProfile({
+          ...data,
+          displayName: data.fullName,
+          phoneNumber: data.phone,
+          profile: data,
+        } as unknown as Record<string, unknown>);
+      } else if (action === 'edit') {
+        const fullName = window.prompt('Customer full name:', user.fullName)?.trim();
+        if (!fullName) return;
+        await callUserAdminApi(user.uid, '', 'PATCH', { displayName: fullName, phone: user.phone || '' });
+      } else if (action === 'delete') {
+        await callUserAdminApi(user.uid, '', 'DELETE');
+      } else {
+        await callUserAdminApi(user.uid, action);
+      }
+      setStatusNotice(action === 'view' ? `Loaded profile for ${user.fullName}.` : `Completed ${action} for ${user.fullName}.`);
+      if (firebaseUser) await loadDashboardData(role, firebaseUser);
+    } catch (err) {
+      setErrorNotice(err instanceof Error ? err.message : 'Firebase user management action failed.');
+    } finally {
+      setUserActionUid(null);
+    }
+  };
+
+  const logAndSendNotification = async (
+    payment: PaymentTransaction,
+    nextStatus: 'verified' | 'rejected',
+    reason?: string
+  ) => {
+    const isApproved = nextStatus === 'verified';
+    const subject = isApproved
+      ? 'Payment Successfully Approved — Chal Madina Travel & Tours'
+      : 'Payment Rejected — Chal Madina Travel & Tours';
+    const message = isApproved
+      ? `Dear ${payment.customerName},\n\nYour payment of PKR ${payment.amountPkr.toLocaleString()} for booking #${payment.bookingRef} has been successfully verified and approved.\n\nYou can view your updated payment status and official receipt through your customer dashboard.\n\nThank you for choosing Chal Madina Travel & Tours.\n\nRegards,\nChal Madina Travel & Tours\nGL-4678`
+      : `Dear ${payment.customerName},\n\nYour payment of PKR ${payment.amountPkr.toLocaleString()} for booking #${payment.bookingRef} has been rejected.\n\nReason: ${reason || 'Invalid or unverified payment proof'}\n\nPlease upload valid payment proof again through your customer dashboard or contact our support team for assistance.\n\nRegards,\nChal Madina Travel & Tours\nGL-4678`;
+
+    let status: 'accepted' | 'failed' = 'failed';
+    let failureReason: string | undefined;
+    try {
+      if (!firebaseUser) throw new Error('Admin sign-in required to notify the customer.');
+      const data = await apiRequest<{ dispatched?: boolean; error?: string; notice?: string }>('/api/admin/send-email', {
+        method: 'POST',
+        body: {
+          to: payment.userEmail,
+          subject,
+          text: message,
+        },
+      });
+      if (data.dispatched === true) {
+        status = 'accepted';
+      } else {
+        failureReason = data.error || data.notice || 'The SMTP provider did not accept the email.';
+      }
+    } catch (err) {
+      failureReason = err instanceof Error ? err.message : 'SMTP delivery failed.';
+    }
+
+    const entry = {
+      id: `notif-${Date.now()}`,
+      customerName: payment.customerName,
+      email: payment.userEmail,
+      bookingRef: payment.bookingRef,
+      type: (isApproved ? 'payment_approved' : 'payment_rejected') as
+        | 'payment_approved'
+        | 'payment_rejected',
+      subject,
+      message,
+      sentAt: new Date().toISOString(),
+      channel: 'Email (SMTP)' as const,
+      status,
+      failureReason,
+    };
+    setNotifications((prev) => {
+      const updated = [entry, ...prev];
+      try {
+        localStorage.setItem('chal_madina_notifications_v1', JSON.stringify(updated));
+      } catch {
+        // ignore
+      }
+      return updated;
+    });
+    return { status, failureReason };
+  };
+
   const handleReviewPayment = async (
     payment: PaymentTransaction,
-    nextStatus: 'verified' | 'rejected'
+    nextStatus: 'verified' | 'rejected',
+    reason?: string
   ) => {
     setErrorNotice(null);
     setProcessingPaymentId(payment.id);
     try {
+      const shouldNotify = payment.status !== nextStatus;
       await reviewPaymentAdmin({
         payment,
         nextStatus,
         adminNote:
           nextStatus === 'verified'
             ? `Verified by ${firebaseUser?.email || 'Admin'}`
-            : `Rejected by ${firebaseUser?.email || 'Admin'} — check TID`,
+            : `Rejected by ${firebaseUser?.email || 'Admin'}: ${reason || 'Check TID'}`,
       });
+      const notification = shouldNotify
+        ? await logAndSendNotification(payment, nextStatus, reason)
+        : null;
+      const notificationMessage = !shouldNotify
+        ? ' No duplicate notification was sent.'
+        : notification?.status === 'accepted'
+          ? ' Email provider accepted the notification.'
+          : ` Notification failed: ${notification?.failureReason || 'email provider did not accept it'}.`;
       setStatusNotice(
-        nextStatus === 'verified'
-          ? `Verified ${payment.id} (${formatPkr(payment.amountPkr)}) and updated payment ledger.`
-          : `Rejected payment submission ${payment.id}.`
+        !shouldNotify
+          ? `Payment ${payment.id} is already ${nextStatus}.${notificationMessage}`
+          : nextStatus === 'verified'
+          ? `Verified ${payment.id} (${formatPkr(payment.amountPkr)}).${notificationMessage}`
+          : `Rejected payment submission ${payment.id}.${notificationMessage}`
       );
       if (firebaseUser) {
         await loadDashboardData(role, firebaseUser);
@@ -786,16 +1000,16 @@ export function AdminDashboardView({
           .replace(/{{currentStage}}/g, nextStage)
           .replace(/{{pnrCode}}/g, pnr || booking.pnrCode || 'Confirmed')
           .replace(/{{evisaNumber}}/g, evisa || booking.evisaNumber || 'Processing');
-        await fetch('/api/email/send', {
+        const emailResult = await apiRequest<{ dispatched?: boolean; notice?: string }>('/api/email/send', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+          body: {
             toEmail: booking.email,
             subject: `Status Update: ${booking.referenceCode} — ${nextStage}`,
             messageText: body,
             smtpOverride: smtpCfg,
-          }),
+          },
         });
+        if (!emailResult.dispatched) setErrorNotice(emailResult.notice || 'Booking status saved, but the email provider did not accept the message.');
       }
       if (firebaseUser) {
         void loadDashboardData(role, firebaseUser);
@@ -821,6 +1035,7 @@ export function AdminDashboardView({
       mode === 'payment_verified' ? 'booking_logged' : booking.currentStage;
 
     try {
+      let notificationError: string | null = null;
       await updateBookingAndTrackerAdmin({
         booking,
         currentStage: nextStage,
@@ -843,25 +1058,33 @@ export function AdminDashboardView({
 
       const messageText =
         mode === 'payment_pending'
-          ? `Assalamu Alaikum ${booking.customerName},\n\nYour booking ${booking.referenceCode} (${booking.title}) is currently marked as PAYMENT PENDING.\nPlease complete your online payment via Raast/Meezan IBAN, JazzCash, EasyPaisa, or Card and share your TID so we can confirm your Booking Logged status.`
+          ? `Assalamu Alaikum ${booking.customerName},\n\nYour booking ${booking.referenceCode} (${booking.title}) is currently marked as PAYMENT PENDING.\nPlease complete your online payment via one of our official bank accounts, JazzCash, EasyPaisa, or Card and share your transfer reference so we can confirm your Booking Logged status.`
           : mode === 'payment_verified'
             ? `Assalamu Alaikum ${booking.customerName},\n\nAlhamdulillah! Your payment for ${booking.referenceCode} (${booking.title}) has been received and verified.\nYour request status is now: BOOKING LOGGED.\nTrack anytime at Chal Madina Tracker (PIN: ${booking.verificationPin}).`
             : `Assalamu Alaikum ${booking.customerName},\n\nRegarding your request ${booking.referenceCode} (${booking.title}): seats are currently unavailable on the selected batch. Please reply on WhatsApp (${OFFICE_INFO.phoneDisplay}) so we can offer the next available dates/seats.`;
 
       if (booking.email) {
-        void fetch('/api/email/send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+        try {
+          const emailResult = await apiRequest<{ dispatched?: boolean; notice?: string }>('/api/email/send', {
+            method: 'POST',
+            body: {
             toEmail: booking.email,
             subject,
             messageText,
             smtpOverride: smtpCfg,
-          }),
-        }).catch(() => {});
+            },
+          });
+          if (!emailResult.dispatched) throw new Error(emailResult.notice || 'SMTP provider did not accept the email.');
+        } catch (emailErr) {
+          notificationError = emailErr instanceof Error ? emailErr.message : 'Booking update saved, but email failed.';
+        }
       }
 
-      setStatusNotice(`${booking.referenceCode}: ${noteText} Client notified.`);
+      if (notificationError) {
+        setErrorNotice(`${booking.referenceCode} update was saved. Email failed: ${notificationError}`);
+      } else {
+        setStatusNotice(`${booking.referenceCode}: ${noteText}${booking.email ? ' Email provider accepted the notification.' : ''}`);
+      }
       if (firebaseUser) void loadDashboardData(role, firebaseUser);
     } catch (err) {
       setErrorNotice(err instanceof Error ? err.message : 'Unable to send booking alert.');
@@ -921,27 +1144,25 @@ export function AdminDashboardView({
   const handleSendTestEmail = async () => {
     if (!firebaseUser) return;
     setErrorNotice(null);
-    const idToken = await firebaseUser.getIdToken();
-    const res = await fetch('/api/email/send', {
+    try {
+    const data = await apiRequest<{ dispatched?: boolean; notice?: string }>('/api/email/send', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${idToken}`,
-      },
-      body: JSON.stringify({
+      body: {
         isAdminTest: true,
         toEmail: testEmailRecipient,
         subject: 'Chal Madina SMTP Verification Test',
         messageText:
           'Assalamu Alaikum! This is a verified test alert from Chal Madina Admin Studio (GL-4678).',
         smtpOverride: smtpCfg,
-      }),
+      },
     });
-    const data = await res.json();
-    if (res.ok) {
-      setStatusNotice(data.notice || 'Test email request processed.');
+    if (data.dispatched) {
+      setStatusNotice(data.notice || 'SMTP provider accepted the test email.');
     } else {
-      setErrorNotice(data.error || 'Test email failed.');
+      setErrorNotice(data.notice || 'SMTP provider did not accept the test email.');
+    }
+    } catch (err) {
+      setErrorNotice(err instanceof Error ? err.message : 'Test email failed.');
     }
   };
 
@@ -949,6 +1170,22 @@ export function AdminDashboardView({
     e.preventDefault();
     await saveSeoConfigAdmin(seoForm);
     setStatusNotice('SEO, GEO AI summary, and AEO FAQPage schema updated live.');
+  };
+
+  const handleSaveHomepage = async (e: FormEvent) => {
+    e.preventDefault();
+    setSavingHomepage(true);
+    setErrorNotice(null);
+    try {
+      await saveHomePageContentAdmin(homepageForm);
+      setStatusNotice(import.meta.env.DEV
+        ? 'Homepage preview isi browser mein save ho gaya hai. Live website/Firebase update nahi hui.'
+        : 'Homepage content Firestore mein publish ho gaya hai.');
+    } catch (err) {
+      setErrorNotice(err instanceof Error ? err.message : 'Homepage content save nahi ho saka.');
+    } finally {
+      setSavingHomepage(false);
+    }
   };
 
   if (checkingRole) {
@@ -1142,7 +1379,9 @@ export function AdminDashboardView({
             group: 'Catalog & Team',
             items: [
               { id: 'packages' as AdminTab, label: 'Umrah Packages', icon: Package },
+              { id: 'hajj' as AdminTab, label: 'Hajj Packages', icon: Package },
               { id: 'flights' as AdminTab, label: 'Company Flights', icon: Plane },
+              { id: 'promos' as AdminTab, label: 'Promo Codes (5K)', icon: DollarSign },
               {
                 id: 'reviews' as AdminTab,
                 label: 'Reviews & Ratings',
@@ -1155,8 +1394,11 @@ export function AdminDashboardView({
           {
             group: 'System',
             items: [
+              { id: 'notifications' as AdminTab, label: 'Notifications', icon: Mail, badge: notifications.filter((n) => n.status === 'failed').length || undefined },
               { id: 'smtp' as AdminTab, label: 'SMTP & Emails', icon: Mail },
+              { id: 'homepage' as AdminTab, label: 'Homepage Content', icon: LayoutDashboard },
               { id: 'seo' as AdminTab, label: 'SEO / GEO / AEO', icon: Globe },
+              { id: 'help' as AdminTab, label: 'Admin Help Guide', icon: AlertCircle },
             ],
           },
         ]
@@ -1899,7 +2141,15 @@ export function AdminDashboardView({
                               </span>
                             </td>
                             <td className="py-3 px-4 text-right">
-                              {p.status === 'pending_verification' ? (
+                              <div className="inline-flex items-center gap-1.5 justify-end">
+                                <button
+                                  type="button"
+                                  onClick={() => setReceiptPayment(p)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#142454] text-[11px] font-semibold cursor-pointer"
+                                >
+                                  Receipt
+                                </button>
+                                {p.status === 'pending_verification' ? (
                                 <div className="inline-flex items-center gap-1.5">
                                   <button
                                     type="button"
@@ -1912,7 +2162,10 @@ export function AdminDashboardView({
                                   <button
                                     type="button"
                                     disabled={processingPaymentId === p.id}
-                                    onClick={() => void handleReviewPayment(p, 'rejected')}
+                                    onClick={() => {
+                                      setRejectingPayment(p);
+                                      setRejectionReason('');
+                                    }}
                                     className="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-semibold cursor-pointer disabled:opacity-60"
                                   >
                                     Reject
@@ -1921,6 +2174,7 @@ export function AdminDashboardView({
                               ) : (
                                 <span className="text-[11px] text-slate-400">Processed</span>
                               )}
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -1945,6 +2199,17 @@ export function AdminDashboardView({
                   </p>
                 </div>
               </div>
+              {selectedUserProfile && (
+                <div className="m-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-xs text-slate-700">
+                  <div className="flex items-center justify-between">
+                    <strong>Customer profile: {String(selectedUserProfile.displayName || selectedUserProfile.uid || '')}</strong>
+                    <button type="button" onClick={() => setSelectedUserProfile(null)} className="font-semibold text-slate-500">Close</button>
+                  </div>
+                  <p className="mt-2">ID: {String(selectedUserProfile.uid || '—')} · Email: {String(selectedUserProfile.email || '—')} · Phone: {String(selectedUserProfile.phoneNumber || '—')}</p>
+                  <p className="mt-1">Registered: {String(selectedUserProfile.createdAt || selectedUserProfile.creationTime || '—')} · Last login: {String(selectedUserProfile.lastLoginAt || selectedUserProfile.lastSignInTime || '—')} · Account: {selectedUserProfile.disabled ? 'Disabled' : String((selectedUserProfile.profile as Record<string, unknown> | null)?.accountStatus || 'Active')}</p>
+                  <p className="mt-1">Bookings: {Array.isArray(selectedUserProfile.bookings) ? selectedUserProfile.bookings.length : 0} · Payment records: {Array.isArray(selectedUserProfile.payments) ? selectedUserProfile.payments.length : 0} · Verified spending: {formatPkr(Number(selectedUserProfile.totalSpendingPkr) || 0)} · Outstanding: {formatPkr(Number(selectedUserProfile.outstandingBalancePkr) || 0)}</p>
+                </div>
+              )}
               {filteredUsers.length === 0 ? (
                 <div className="p-10 text-center text-xs text-slate-500">
                   No logged-in users recorded yet.
@@ -1960,6 +2225,7 @@ export function AdminDashboardView({
                         <th className="py-3 px-4">Provider</th>
                         <th className="py-3 px-4">Status</th>
                         <th className="py-3 px-4 text-right">Last Login</th>
+                        {firebaseUser?.email?.toLowerCase() === PRIMARY_ADMIN_EMAIL.toLowerCase() && <th className="py-3 px-4">Account Actions</th>}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -1976,17 +2242,30 @@ export function AdminDashboardView({
                           <td className="py-3 px-4">
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                u.emailVerified
+                                  u.accountStatus === 'disabled' || u.accountStatus === 'deletion_pending' || u.accountStatus === 'deleted' || u.accountStatus === 'archived'
+                                    ? 'bg-red-50 text-red-700 border border-red-200'
+                                    : u.emailVerified
                                   ? 'bg-emerald-50 text-secondary border border-emerald-200'
                                   : 'bg-amber-50 text-amber-800 border border-amber-200'
                               }`}
                             >
-                              {u.emailVerified ? 'Verified' : 'Unverified'}
+                              {u.accountStatus || (u.emailVerified ? 'Verified' : 'Unverified')}
                             </span>
                           </td>
                           <td className="py-3 px-4 text-right text-slate-500 tabular-nums">
                             {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : '—'}
                           </td>
+                          {firebaseUser?.email?.toLowerCase() === PRIMARY_ADMIN_EMAIL.toLowerCase() && (
+                            <td className="py-2 px-3">
+                              <div className="flex max-w-[420px] flex-wrap gap-1.5">
+                                {(u.accountStatus === 'deleted' ? ['view'] as const : ['view', 'edit', u.accountStatus === 'disabled' ? 'enable' : 'disable', u.accountStatus === 'archived' ? 'restore' : 'archive', 'revoke-sessions', 'delete'] as const).map((action) => (
+                                  <button key={action} type="button" disabled={userActionUid === u.uid || (u.uid === firebaseUser.uid && ['disable', 'archive', 'delete'].includes(action))} onClick={() => void handleUserAction(u, action)} className="rounded-md border border-slate-200 px-2 py-1 text-[10px] font-semibold capitalize text-slate-700 disabled:opacity-50">
+                                    {userActionUid === u.uid ? 'Working…' : action.replace('-', ' ')}
+                                  </button>
+                                ))}
+                              </div>
+                            </td>
+                          )}
                         </tr>
                       ))}
                     </tbody>
@@ -2341,25 +2620,60 @@ export function AdminDashboardView({
                     className="bg-[#fafafa] border border-slate-200 px-3 py-2 rounded-xl text-sm"
                   />
                 </div>
+                <datalist id="admin-world-airports">
+                  <option value="KHI">Karachi, Pakistan (KHI)</option>
+                  <option value="LHE">Lahore, Pakistan (LHE)</option>
+                  <option value="ISB">Islamabad, Pakistan (ISB)</option>
+                  <option value="MUX">Multan, Pakistan (MUX)</option>
+                  <option value="PEW">Peshawar, Pakistan (PEW)</option>
+                  <option value="SKT">Sialkot, Pakistan (SKT)</option>
+                  <option value="LYP">Faisalabad, Pakistan (LYP)</option>
+                  <option value="UET">Quetta, Pakistan (UET)</option>
+                  <option value="JED">Jeddah, Saudi Arabia (JED)</option>
+                  <option value="MED">Madinah, Saudi Arabia (MED)</option>
+                  <option value="RUH">Riyadh, Saudi Arabia (RUH)</option>
+                  <option value="DMM">Dammam, Saudi Arabia (DMM)</option>
+                  <option value="DXB">Dubai, UAE (DXB)</option>
+                  <option value="AUH">Abu Dhabi, UAE (AUH)</option>
+                  <option value="SHJ">Sharjah, UAE (SHJ)</option>
+                  <option value="DOH">Doha, Qatar (DOH)</option>
+                  <option value="MCT">Muscat, Oman (MCT)</option>
+                  <option value="BAH">Manama, Bahrain (BAH)</option>
+                  <option value="KWI">Kuwait City, Kuwait (KWI)</option>
+                  <option value="IST">Istanbul, Turkey (IST)</option>
+                  <option value="ESB">Ankara, Turkey (ESB)</option>
+                  <option value="LHR">London, UK (LHR)</option>
+                  <option value="MAN">Manchester, UK (MAN)</option>
+                  <option value="JFK">New York, USA (JFK)</option>
+                  <option value="YYZ">Toronto, Canada (YYZ)</option>
+                  <option value="KUL">Kuala Lumpur, Malaysia (KUL)</option>
+                  <option value="CGK">Jakarta, Indonesia (CGK)</option>
+                  <option value="CAI">Cairo, Egypt (CAI)</option>
+                  <option value="AMM">Amman, Jordan (AMM)</option>
+                  <option value="GYD">Baku, Azerbaijan (GYD)</option>
+                  <option value="BKK">Bangkok, Thailand (BKK)</option>
+                  <option value="SIN">Singapore (SIN)</option>
+                  <option value="CDG">Paris, France (CDG)</option>
+                  <option value="FRA">Frankfurt, Germany (FRA)</option>
+                  <option value="SYD">Sydney, Australia (SYD)</option>
+                </datalist>
                 <div className="grid grid-cols-2 gap-2">
-                  <select
+                  <input
+                    list="admin-world-airports"
+                    type="text"
                     value={fltFrom}
-                    onChange={(e) => setFltFrom(e.target.value as 'KHI' | 'LHE' | 'ISB' | 'MUX')}
+                    onChange={(e) => setFltFrom(e.target.value.toUpperCase() as 'KHI' | 'LHE' | 'ISB' | 'MUX')}
+                    placeholder="From City / Country (e.g. KHI)"
                     className="bg-[#fafafa] border border-slate-200 px-3 py-2 rounded-xl text-sm"
-                  >
-                    <option value="KHI">Karachi (KHI)</option>
-                    <option value="LHE">Lahore (LHE)</option>
-                    <option value="ISB">Islamabad (ISB)</option>
-                    <option value="MUX">Multan (MUX)</option>
-                  </select>
-                  <select
+                  />
+                  <input
+                    list="admin-world-airports"
+                    type="text"
                     value={fltTo}
-                    onChange={(e) => setFltTo(e.target.value as 'JED' | 'MED')}
+                    onChange={(e) => setFltTo(e.target.value.toUpperCase() as 'JED' | 'MED')}
+                    placeholder="To City / Country (e.g. JED)"
                     className="bg-[#fafafa] border border-slate-200 px-3 py-2 rounded-xl text-sm"
-                  >
-                    <option value="JED">Jeddah (JED)</option>
-                    <option value="MED">Madinah (MED)</option>
-                  </select>
+                  />
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div>
@@ -2834,6 +3148,53 @@ export function AdminDashboardView({
           {/* TAB: SMTP & EMAIL TEMPLATES */}
           {activeTab === 'smtp' && role === 'admin' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {firebaseUser?.email?.toLowerCase() === PRIMARY_ADMIN_EMAIL.toLowerCase() && (
+                <section className="lg:col-span-12 rounded-2xl bg-white border border-slate-200/90 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className={`mt-0.5 w-9 h-9 rounded-xl flex items-center justify-center ${
+                      firebaseAdminConnection?.status === 'connected'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : firebaseAdminConnection?.status === 'connection_failed'
+                          ? 'bg-red-50 text-red-700'
+                          : 'bg-amber-50 text-amber-700'
+                    }`}>
+                      {firebaseAdminConnection?.status === 'connected' ? <CheckCircle2 className="w-5 h-5" /> : <ShieldCheck className="w-5 h-5" />}
+                    </div>
+                    <div>
+                      <h2 className="font-bold text-base text-slate-900">Firebase Admin SDK</h2>
+                      <p className={`mt-1 text-sm font-semibold ${
+                        firebaseAdminConnection?.status === 'connected'
+                          ? 'text-emerald-700'
+                          : firebaseAdminConnection?.status === 'connection_failed'
+                            ? 'text-red-700'
+                            : 'text-amber-700'
+                      }`}>
+                        {firebaseAdminConnection?.status === 'connected'
+                          ? 'Connected'
+                          : firebaseAdminConnection?.status === 'connection_failed'
+                            ? 'Connection Failed'
+                            : firebaseAdminConnection?.status === 'checking'
+                              ? 'Checking…'
+                              : 'Not Configured'}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {firebaseAdminConnection?.projectId
+                          ? `Project: ${firebaseAdminConnection.projectId}`
+                          : firebaseAdminConnection?.message || 'Status is checked using read-only Firebase Auth and Firestore requests.'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void refreshFirebaseAdminConnection()}
+                    disabled={checkingFirebaseAdminConnection}
+                    className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${checkingFirebaseAdminConnection ? 'animate-spin' : ''}`} />
+                    Check Connection
+                  </button>
+                </section>
+              )}
               <form
                 onSubmit={handleSaveSmtp}
                 className="lg:col-span-7 rounded-2xl bg-white border border-slate-200/90 p-5 flex flex-col gap-3"
@@ -2950,6 +3311,88 @@ export function AdminDashboardView({
             </div>
           )}
 
+          {activeTab === 'homepage' && role === 'admin' && (
+            <form
+              onSubmit={(e) => void handleSaveHomepage(e)}
+              className="rounded-2xl bg-white border border-slate-200/90 p-6 flex flex-col gap-4"
+            >
+              <div>
+                <h2 className="font-bold text-base text-slate-900">Homepage Hero Content</h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  Yahan se homepage ka heading, description aur teen hero buttons update karein.{' '}
+                  {import.meta.env.DEV
+                    ? 'Local preview mode: Save sirf isi browser mein rakhega; live Firebase ko touch nahi karega.'
+                    : 'Save ke baad homepage content Firestore par publish hoga.'}
+                </p>
+              </div>
+              <div>
+                <label htmlFor="homepage-headline" className="text-xs font-semibold text-slate-600 block mb-1">Main Heading</label>
+                <input
+                  id="homepage-headline"
+                  required
+                  maxLength={180}
+                  value={homepageForm.headline}
+                  onChange={(e) => setHomepageForm({ ...homepageForm, headline: e.target.value })}
+                  className="w-full bg-[#fafafa] border border-slate-200 px-3.5 py-2.5 rounded-xl text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="homepage-description" className="text-xs font-semibold text-slate-600 block mb-1">Description</label>
+                <textarea
+                  id="homepage-description"
+                  required
+                  maxLength={600}
+                  rows={4}
+                  value={homepageForm.description}
+                  onChange={(e) => setHomepageForm({ ...homepageForm, description: e.target.value })}
+                  className="w-full bg-[#fafafa] border border-slate-200 px-3.5 py-2.5 rounded-xl text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label htmlFor="homepage-primary-cta" className="text-xs font-semibold text-slate-600 block mb-1">Primary Button</label>
+                  <input
+                    id="homepage-primary-cta"
+                    required
+                    maxLength={48}
+                    value={homepageForm.primaryCtaLabel}
+                    onChange={(e) => setHomepageForm({ ...homepageForm, primaryCtaLabel: e.target.value })}
+                    className="w-full bg-[#fafafa] border border-slate-200 px-3.5 py-2.5 rounded-xl text-sm"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="homepage-secondary-cta" className="text-xs font-semibold text-slate-600 block mb-1">Tours Button</label>
+                  <input
+                    id="homepage-secondary-cta"
+                    required
+                    maxLength={48}
+                    value={homepageForm.secondaryCtaLabel}
+                    onChange={(e) => setHomepageForm({ ...homepageForm, secondaryCtaLabel: e.target.value })}
+                    className="w-full bg-[#fafafa] border border-slate-200 px-3.5 py-2.5 rounded-xl text-sm"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="homepage-hajj-cta" className="text-xs font-semibold text-slate-600 block mb-1">Hajj Button</label>
+                  <input
+                    id="homepage-hajj-cta"
+                    required
+                    maxLength={48}
+                    value={homepageForm.hajjCtaLabel}
+                    onChange={(e) => setHomepageForm({ ...homepageForm, hajjCtaLabel: e.target.value })}
+                    className="w-full bg-[#fafafa] border border-slate-200 px-3.5 py-2.5 rounded-xl text-sm"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={savingHomepage}
+                className="px-6 py-2.5 rounded-xl bg-secondary hover:bg-emerald-700 text-white text-sm font-semibold w-fit cursor-pointer disabled:opacity-50"
+              >
+                {savingHomepage ? 'Saving…' : 'Save Homepage Changes'}
+              </button>
+            </form>
+          )}
+
           {/* TAB: SEO / GEO / AEO STUDIO */}
           {activeTab === 'seo' && role === 'admin' && (
             <form
@@ -3012,6 +3455,498 @@ export function AdminDashboardView({
             </form>
           )}
 
+          {activeTab === 'hajj' && role === 'admin' && (
+            <div className="space-y-6">
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
+                <h2 className="font-headline-sm text-lg font-bold text-[#142454] mb-1">
+                  Add Hajj Scheme / Public Hajj Package
+                </h2>
+                <p className="text-xs text-slate-500 mb-4">
+                  Added schemes appear directly on the public Hajj Services &amp; Dossier page.
+                </p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!newHajj.title.trim() || !newHajj.makkahHotel.trim() || !newHajj.madinahHotel.trim()) return;
+                    const created: HajjScheme = {
+                      id: `hajj-${Date.now()}`,
+                      title: newHajj.title.trim(),
+                      category: newHajj.category.trim() || 'Short Shifting',
+                      durationDays: Number(newHajj.durationDays) || 20,
+                      pricePkr: Number(newHajj.pricePkr) || 1450000,
+                      maktabZone: newHajj.maktab.trim() || 'Category B',
+                      makkahHotel: newHajj.makkahHotel.trim(),
+                      madinahHotel: newHajj.madinahHotel.trim(),
+                      shiftingType: newHajj.shiftingType,
+                      quotaStatus: newHajj.quotaStatus,
+                      highlights: newHajj.highlights
+                        .split(',')
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    };
+                    const updated = [created, ...hajjSchemes];
+                    setHajjSchemes(updated);
+                    saveStoredHajjSchemes(updated);
+                    setNewHajj({
+                      title: '',
+                      category: 'Short Shifting',
+                      durationDays: 20,
+                      pricePkr: 1450000,
+                      maktab: 'Category B — Azizia & Mina',
+                      makkahHotel: '',
+                      madinahHotel: '',
+                      shiftingType: 'Short-Stay Executive',
+                      quotaStatus: 'Open for 1447 AH',
+                      highlights: 'Direct Saudia Flight, Buffet Meals, Maktab Transport',
+                    });
+                  }}
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+                >
+                  <input
+                    type="text"
+                    required
+                    placeholder="Scheme Title (e.g. Hajj 2026 Short VIP)"
+                    value={newHajj.title}
+                    onChange={(e) => setNewHajj({ ...newHajj, title: e.target.value })}
+                    className="bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-sm"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Category (Short Shifting / Long)"
+                    value={newHajj.category}
+                    onChange={(e) => setNewHajj({ ...newHajj, category: e.target.value })}
+                    className="bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-sm"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Duration Days"
+                    value={newHajj.durationDays}
+                    onChange={(e) =>
+                      setNewHajj({ ...newHajj, durationDays: Number(e.target.value) })
+                    }
+                    className="bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-sm"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Price (PKR)"
+                    value={newHajj.pricePkr}
+                    onChange={(e) => setNewHajj({ ...newHajj, pricePkr: Number(e.target.value) })}
+                    className="bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-sm"
+                  />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Maktab / Zone"
+                    value={newHajj.maktab}
+                    onChange={(e) => setNewHajj({ ...newHajj, maktab: e.target.value })}
+                    className="bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-sm"
+                  />
+                  <input type="text" required placeholder="Makkah Hotel" value={newHajj.makkahHotel} onChange={(e) => setNewHajj({ ...newHajj, makkahHotel: e.target.value })} className="bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-sm" />
+                  <input type="text" required placeholder="Madinah Hotel" value={newHajj.madinahHotel} onChange={(e) => setNewHajj({ ...newHajj, madinahHotel: e.target.value })} className="bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-sm" />
+                  <select value={newHajj.shiftingType} onChange={(e) => setNewHajj({ ...newHajj, shiftingType: e.target.value as HajjScheme['shiftingType'] })} className="bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-sm">
+                    <option>Non-Shifting Platinum</option><option>Non-Shifting Gold</option><option>Short-Stay Executive</option>
+                  </select>
+                  <select value={newHajj.quotaStatus} onChange={(e) => setNewHajj({ ...newHajj, quotaStatus: e.target.value as HajjScheme['quotaStatus'] })} className="bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-sm">
+                    <option>Open for 1447 AH</option><option>Limited Seats</option><option>Priority Waitlist</option>
+                  </select>
+                  <input
+                    type="text"
+                    placeholder="Highlights (comma separated)"
+                    value={newHajj.highlights}
+                    onChange={(e) => setNewHajj({ ...newHajj, highlights: e.target.value })}
+                    className="bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-sm"
+                  />
+                  <button
+                    type="submit"
+                    className="sm:col-span-2 lg:col-span-3 px-5 py-2.5 rounded-xl bg-secondary hover:bg-emerald-700 text-white text-sm font-semibold w-fit cursor-pointer"
+                  >
+                    + Add Hajj Package
+                  </button>
+                </form>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {hajjSchemes.map((scheme) => (
+                  <div
+                    key={scheme.id}
+                    className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between gap-3"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-secondary bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                          {scheme.durationDays} Days
+                        </span>
+                        <span className="text-sm font-extrabold text-[#142454] tabular-nums">
+                          {formatPkr(scheme.pricePkr)}
+                        </span>
+                      </div>
+                      <h3 className="font-bold text-[#142454] mt-2">{scheme.title}</h3>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {scheme.category} · {scheme.maktabZone}
+                      </p>
+                      {scheme.highlights && scheme.highlights.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 mt-2.5">
+                          {scheme.highlights.map((h) => (
+                            <span
+                              key={h}
+                              className="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md"
+                            >
+                              {h}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-end gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewHajj({
+                            title: scheme.title,
+                            category: scheme.category || 'Short Shifting',
+                            durationDays: scheme.durationDays,
+                            pricePkr: scheme.pricePkr,
+                            maktab: scheme.maktabZone,
+                            makkahHotel: scheme.makkahHotel,
+                            madinahHotel: scheme.madinahHotel,
+                            shiftingType: scheme.shiftingType,
+                            quotaStatus: scheme.quotaStatus,
+                            highlights: (scheme.highlights || []).join(', '),
+                          });
+                          const updated = hajjSchemes.filter((s) => s.id !== scheme.id);
+                          setHajjSchemes(updated);
+                          saveStoredHajjSchemes(updated);
+                        }}
+                        className="text-xs font-semibold text-[#142454] hover:text-secondary cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const updated = hajjSchemes.filter((s) => s.id !== scheme.id);
+                          setHajjSchemes(updated);
+                          saveStoredHajjSchemes(updated);
+                        }}
+                        className="text-xs font-semibold text-red-600 hover:text-red-700 cursor-pointer"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'promos' && role === 'admin' && (
+            <div className="space-y-6">
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
+                <h2 className="font-headline-sm text-lg font-bold text-[#142454] mb-1">
+                  Promo Codes &amp; Client Discounts (PKR 5,000 Off)
+                </h2>
+                <p className="text-xs text-slate-500 mb-4">
+                  Clients can apply these promo codes at checkout to receive instant PKR discounts.
+                </p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const code = newPromo.code.trim().toUpperCase();
+                    if (!code) return;
+                    const val = Number(newPromo.value) || 5000;
+                    const created: PromoDeal = {
+                      code,
+                      title: newPromo.title.trim() || `${code} — PKR ${val.toLocaleString()} Off`,
+                      subtitle: `Flat PKR ${val.toLocaleString()} discount for clients.`,
+                      partnerTag: 'Chal Madina',
+                      discountType: 'flat',
+                      value: val,
+                      minSpendPkr: Number(newPromo.minSpendPkr) || 25000,
+                      maxDiscountPkr: val,
+                      category: newPromo.category,
+                      validTill: newPromo.validTill || '2026-12-31',
+                      badge: `PKR ${val.toLocaleString()} OFF`,
+                    };
+                    const updated = [created, ...promoDeals.filter((d) => d.code !== code)];
+                    setPromoDeals(updated);
+                    saveStoredPromoDeals(updated);
+                    setNewPromo({
+                      code: '',
+                      title: '',
+                      value: 5000,
+                      minSpendPkr: 25000,
+                      category: 'all',
+                      validTill: '2026-12-31',
+                    });
+                  }}
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+                >
+                  <input
+                    type="text"
+                    required
+                    placeholder="Promo Code (e.g. CHALMADINA5K)"
+                    value={newPromo.code}
+                    onChange={(e) =>
+                      setNewPromo({ ...newPromo, code: e.target.value.toUpperCase() })
+                    }
+                    className="bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-sm uppercase font-mono"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Title (e.g. 5,000 PKR Client Discount)"
+                    value={newPromo.title}
+                    onChange={(e) => setNewPromo({ ...newPromo, title: e.target.value })}
+                    className="bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-sm"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Discount Amount (PKR)"
+                    value={newPromo.value}
+                    onChange={(e) => setNewPromo({ ...newPromo, value: Number(e.target.value) })}
+                    className="bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-sm"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Min Spend (PKR)"
+                    value={newPromo.minSpendPkr}
+                    onChange={(e) =>
+                      setNewPromo({ ...newPromo, minSpendPkr: Number(e.target.value) })
+                    }
+                    className="bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-sm"
+                  />
+                  <select
+                    value={newPromo.category}
+                    onChange={(e) =>
+                      setNewPromo({
+                        ...newPromo,
+                        category: e.target.value as PromoDeal['category'],
+                      })
+                    }
+                    className="bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-sm"
+                  >
+                    <option value="all">All Services</option>
+                    <option value="umrah">Umrah</option>
+                    <option value="flights">Flights</option>
+                    <option value="hotels">Hotels</option>
+                    <option value="buses">Buses</option>
+                    <option value="tours">Tours</option>
+                  </select>
+                  <input
+                    type="date"
+                    value={newPromo.validTill}
+                    onChange={(e) => setNewPromo({ ...newPromo, validTill: e.target.value })}
+                    className="bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-sm"
+                  />
+                  <button
+                    type="submit"
+                    className="sm:col-span-2 lg:col-span-3 px-5 py-2.5 rounded-xl bg-secondary hover:bg-emerald-700 text-white text-sm font-semibold w-fit cursor-pointer"
+                  >
+                    + Save Promo Code
+                  </button>
+                </form>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {promoDeals.map((deal) => (
+                  <div
+                    key={deal.code}
+                    className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex items-center justify-between gap-4"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-sm text-[#142454] bg-slate-100 px-2.5 py-0.5 rounded-lg">
+                          {deal.code}
+                        </span>
+                        <span className="text-[11px] font-bold text-secondary bg-emerald-50 px-2 py-0.5 rounded-full">
+                          {deal.discountType === 'flat'
+                            ? `PKR ${deal.value.toLocaleString()} OFF`
+                            : `${deal.value}% OFF`}
+                        </span>
+                      </div>
+                      <p className="text-xs font-semibold text-slate-700 mt-1">{deal.title}</p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">{deal.description || deal.subtitle}</p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Category: {deal.category.toUpperCase()} · Min Spend: {formatPkr(deal.minSpendPkr)} · Valid till {deal.validTill}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewPromo({
+                            code: deal.code,
+                            title: deal.title,
+                            value: deal.value,
+                            minSpendPkr: deal.minSpendPkr,
+                            category: deal.category,
+                            validTill: deal.validTill || '2026-12-31',
+                          });
+                        }}
+                        className="text-xs font-semibold text-[#142454] hover:text-secondary cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const updated = promoDeals.filter((d) => d.code !== deal.code);
+                          setPromoDeals(updated);
+                          saveStoredPromoDeals(updated);
+                        }}
+                        className="text-xs font-semibold text-red-600 hover:text-red-700 cursor-pointer"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'notifications' && role === 'admin' && (
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+              <div>
+                <h2 className="font-headline-sm text-lg font-bold text-[#142454]">
+                  Notification Delivery Logs
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Automatic payment approval and rejection notifications sent to customers.
+                </p>
+              </div>
+              {notifications.length === 0 ? (
+                <p className="text-xs text-slate-500 py-6 text-center">
+                  No notifications logged yet. Approve or reject a payment to trigger automatic notifications.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {notifications.map((n) => (
+                    <div
+                      key={n.id}
+                      className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-xs text-[#142454]">{n.customerName}</span>
+                          <span className="text-[11px] text-slate-500">{n.email}</span>
+                          <span className="font-mono text-[11px] bg-white px-2 py-0.5 rounded border border-slate-200">
+                            #{n.bookingRef}
+                          </span>
+                          <span
+                            className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                              n.status === 'accepted'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-red-100 text-red-700'
+                            }`}
+                          >
+                            {n.status}
+                          </span>
+                        </div>
+                        <div className="text-xs font-semibold text-slate-800">{n.subject}</div>
+                        {n.failureReason && (
+                          <div className="text-[11px] text-red-600">{n.failureReason}</div>
+                        )}
+                        <div className="text-[10px] text-slate-400">
+                          {n.channel} · {new Date(n.sentAt).toLocaleString()}
+                        </div>
+                      </div>
+                      {n.status === 'failed' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            let nextStatus: 'accepted' | 'failed' = 'failed';
+                            let nextErr: string | undefined;
+                            try {
+                              if (!firebaseUser) throw new Error('Admin sign-in required to resend this notification.');
+                              const data = await apiRequest<{ dispatched?: boolean; error?: string; notice?: string }>('/api/admin/send-email', {
+                                method: 'POST',
+                                body: {
+                                  to: n.email,
+                                  subject: n.subject,
+                                  text: n.message,
+                                },
+                              });
+                              if (data.dispatched === true) {
+                                nextStatus = 'accepted';
+                              } else {
+                                nextErr = data.error || data.notice || 'SMTP provider did not accept the email.';
+                              }
+                            } catch (err) {
+                              nextErr = err instanceof Error ? err.message : 'Resend failed.';
+                            }
+                            setNotifications((prev) => {
+                              const updated = prev.map((item) =>
+                                item.id === n.id
+                                  ? {
+                                      ...item,
+                                      status: nextStatus,
+                                      failureReason: nextErr,
+                                      sentAt: new Date().toISOString(),
+                                    }
+                                  : item
+                              );
+                              try {
+                                localStorage.setItem(
+                                  'chal_madina_notifications_v1',
+                                  JSON.stringify(updated)
+                                );
+                              } catch {
+                                // ignore
+                              }
+                              return updated;
+                            });
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-secondary hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 cursor-pointer"
+                        >
+                          Resend
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'help' && role === 'admin' && (
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
+              <div>
+                <h2 className="font-headline-sm text-lg font-bold text-[#142454]">
+                  Admin Help Guide (Asaan Rahnumai)
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Simple step-by-step instructions for operating every section without any technical knowledge.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1">
+                  <div className="font-bold text-[#142454]">1. Bookings &amp; Payments (Receipts)</div>
+                  <p className="text-slate-600">
+                    Har customer ki booking aur payment yahan aati hai. <strong>Receipt</strong> button par click kar ke aap official receipt dekh aur <strong>Print</strong> kar sakte hain, aur <strong>Approve / Reject</strong> se payment verify kar sakte hain.
+                  </p>
+                </div>
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1">
+                  <div className="font-bold text-[#142454]">2. Umrah &amp; Hajj Packages</div>
+                  <p className="text-slate-600">
+                    Naye Umrah ya Hajj packages add karein, purane packages ko <strong>Edit</strong> ya <strong>Delete</strong> karein. Jo bhi change aap yahan karenge wo foran public website par show hoga.
+                  </p>
+                </div>
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1">
+                  <div className="font-bold text-[#142454]">3. Promo Codes (PKR 5,000 Off)</div>
+                  <p className="text-slate-600">
+                    <strong>CHALMADINA5K</strong> pehle se active hai (PKR 5,000 discount). Aap naye promo codes bana, edit ya delete kar sakte hain.
+                  </p>
+                </div>
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1">
+                  <div className="font-bold text-[#142454]">4. Live Google Flights (+1% Markup)</div>
+                  <p className="text-slate-600">
+                    Flights page par <strong>Search Live Google Flights</strong> dabane se real-time PKR fares aate hain aur backend par automatically <strong>1% Chal Madina commission</strong> add hota hai.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Quiet Compliance Footer */}
           <div className="pt-2 text-[11px] text-slate-400 flex items-center justify-between border-t border-slate-200/70">
             <span>
@@ -3021,6 +3956,125 @@ export function AdminDashboardView({
           </div>
         </div>
       </div>
+
+      {rejectingPayment && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <h3 className="font-bold text-[#142454] text-base">
+              Reject Payment — #{rejectingPayment.bookingRef}
+            </h3>
+            <p className="text-xs text-slate-600">
+              Enter the rejection reason for {rejectingPayment.customerName} (PKR{' '}
+              {rejectingPayment.amountPkr.toLocaleString()}). This reason will be sent to the customer.
+            </p>
+            <textarea
+              rows={3}
+              required
+              placeholder="e.g. Transaction ID not found in bank statement, please upload clear screenshot."
+              value={rejectionReason}
+              onChange={(e) => setRejectionReason(e.target.value)}
+              className="w-full bg-[#fafafa] border border-slate-200 px-3.5 py-2 rounded-xl text-xs"
+            />
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRejectingPayment(null)}
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!rejectionReason.trim() || processingPaymentId === rejectingPayment.id}
+                onClick={async () => {
+                  const p = rejectingPayment;
+                  const r = rejectionReason.trim();
+                  setRejectingPayment(null);
+                  await handleReviewPayment(p, 'rejected', r);
+                }}
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                Confirm Reject &amp; Notify
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {receiptPayment && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <img src="/images/logo.png" alt="Chal Madina" className="w-9 h-9 object-contain" />
+                <div>
+                  <h3 className="font-bold text-[#142454] text-sm">Official Payment Receipt</h3>
+                  <p className="text-[11px] text-slate-500">Chal Madina Travel &amp; Tours · GL-4678</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReceiptPayment(null)}
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-2 text-xs">
+              <div className="flex justify-between py-1 border-b border-slate-100">
+                <span className="text-slate-500">Client Name</span>
+                <span className="font-bold text-slate-900">{receiptPayment.customerName}</span>
+              </div>
+              <div className="flex justify-between py-1 border-b border-slate-100">
+                <span className="text-slate-500">Client Email</span>
+                <span className="text-slate-700">{receiptPayment.userEmail}</span>
+              </div>
+              <div className="flex justify-between py-1 border-b border-slate-100">
+                <span className="text-slate-500">Receipt / Payment ID</span>
+                <span className="font-mono text-[11px] text-slate-600">{receiptPayment.id}</span>
+              </div>
+              <div className="flex justify-between py-1 border-b border-slate-100">
+                <span className="text-slate-500">Booking Ref &amp; Type</span>
+                <span className="font-mono font-bold text-[#142454]">
+                  {receiptPayment.bookingRef} ({receiptPayment.type.toUpperCase()})
+                </span>
+              </div>
+              <div className="flex justify-between py-1 border-b border-slate-100">
+                <span className="text-slate-500">Method</span>
+                <span className="font-semibold text-slate-800">{formatPaymentMethodLabel(receiptPayment.method)}</span>
+              </div>
+              <div className="flex justify-between py-1 border-b border-slate-100">
+                <span className="text-slate-500">Transaction ID (TID)</span>
+                <span className="font-mono text-secondary font-semibold">{receiptPayment.transactionRef}</span>
+              </div>
+              <div className="flex justify-between py-1 border-b border-slate-100">
+                <span className="text-slate-500">Amount</span>
+                <span className="font-extrabold text-base text-[#142454]">{formatPkr(receiptPayment.amountPkr)}</span>
+              </div>
+              <div className="flex justify-between py-1">
+                <span className="text-slate-500">Status</span>
+                <span className="font-bold uppercase text-secondary">{formatPaymentStatusLabel(receiptPayment.status)}</span>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-4 py-2 rounded-xl bg-secondary hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+              >
+                Print Receipt
+              </button>
+              <button
+                type="button"
+                onClick={() => setReceiptPayment(null)}
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

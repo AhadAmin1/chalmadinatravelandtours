@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FLIGHT_SCHEDULES, UMRAH_PACKAGES } from '../data/pilgrimageData';
+import {
+  FLIGHT_SCHEDULES,
+  OFFICIAL_BANK_ACCOUNTS,
+  ONLINE_PAYMENT_CHANNELS,
+  UMRAH_PACKAGES,
+} from '../data/pilgrimageData';
 import {
   buildQuotationReceiptData,
   calculateCustomPackagePricing,
@@ -13,13 +18,73 @@ import {
   formatPaymentStatusLabel,
   formatPkr,
   generateBookingReference,
+  getStoredPromoDeals,
   normalizeAgentId,
+  PROMO_DEALS_UPDATED_EVENT,
+  saveStoredPromoDeals,
   validateChatMessage,
   validateInquiryForm,
   validateNewsletterEmail,
   validatePaymentSubmission,
   validatePilgrimAuthForm,
 } from './pilgrimageLogic';
+
+test('official bank transfer lists the three supplied bank accounts', () => {
+  assert.deepEqual(OFFICIAL_BANK_ACCOUNTS, [
+    {
+      bankName: 'Bank AL Habib',
+      branch: 'Internal transfer within Bank AL Habib',
+      accountTitle: 'CHAL MADINA TRAVEL AND TOURS',
+      accountNumber: '12660981022854018',
+      iban: 'PK61BAHL1266098102285401',
+    },
+    {
+      bankName: 'United Bank Limited (UBL)',
+      branch: 'Rahimabad Branch (0188)',
+      accountTitle: 'CHAL MADINA TRAVEL AND TOURS',
+      accountNumber: '0188332079376',
+      iban: 'PK13UNIL0109000332079376',
+    },
+    {
+      bankName: 'Bank Makramah Limited',
+      branch: 'Water Pump Branch, Karachi',
+      accountTitle: 'CHAL MADINA TRAVEL AND TOURS',
+      accountNumber: '01021920311714135392',
+      iban: 'PK71SUMB0219027140135392',
+    },
+  ]);
+  assert.equal(ONLINE_PAYMENT_CHANNELS.find((channel) => channel.id === 'raast_bank')?.bankAccounts?.length, 3);
+});
+
+test('an empty Admin promo list hides homepage promos instead of restoring defaults', () => {
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const storage = new Map<string, string>();
+  let dispatchedEvent = '';
+
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+    },
+  });
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { dispatchEvent: (event: Event) => { dispatchedEvent = event.type; return true; } },
+  });
+
+  try {
+    saveStoredPromoDeals([]);
+    assert.deepEqual(getStoredPromoDeals(), []);
+    assert.equal(dispatchedEvent, PROMO_DEALS_UPDATED_EVENT);
+  } finally {
+    if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
+    else Reflect.deleteProperty(globalThis, 'localStorage');
+    if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+});
 
 test('formatPkr formats currency cleanly with thousands separators', () => {
   assert.equal(formatPkr(485000), 'PKR 485,000');
@@ -252,7 +317,7 @@ test('validatePaymentSubmission checks wallet sufficiency, TID reference, and li
     }).valid,
     true
   );
-  assert.equal(formatPaymentMethodLabel('raast_bank'), 'Raast / Meezan Bank IBAN');
+  assert.equal(formatPaymentMethodLabel('raast_bank'), 'Official Bank Transfer');
   assert.equal(formatPaymentStatusLabel('pending_verification'), 'Pending Verification');
 });
 

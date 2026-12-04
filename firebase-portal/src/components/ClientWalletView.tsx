@@ -22,10 +22,12 @@ import {
   type PaymentTransaction,
   type WalletAccount,
 } from '../data/pilgrimageData';
+import { OfficialBankAccounts } from './OfficialBankAccounts';
 import {
   ensureUserWallet,
   listBookingsForStaff,
   payExistingBookingWithWallet,
+  resubmitRejectedPaymentProof,
   submitWalletTopupRequest,
   subscribeUserPayments,
   subscribeUserWallet,
@@ -65,6 +67,7 @@ export function ClientWalletView({
   const [transactionRef, setTransactionRef] = useState('');
   const [accountTitle, setAccountTitle] = useState('');
   const [topupNote, setTopupNote] = useState('');
+  const [resubmittingPayment, setResubmittingPayment] = useState<PaymentTransaction | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
@@ -173,20 +176,35 @@ export function ClientWalletView({
 
     setSubmitting(true);
     try {
-      const tx = await submitWalletTopupRequest({
-        uid: firebaseUser.uid,
-        userEmail: firebaseUser.email || currentUser?.email || '',
-        customerName: firebaseUser.displayName || currentUser?.fullName || 'Pilgrim Member',
-        method: topupMethod,
-        amountPkr: topupAmount,
-        transactionRef,
-        accountTitle: accountTitle || currentUser?.fullName || '',
-        notes: topupNote || `Wallet deposit via ${selectedChannel.shortLabel}`,
-      });
-      setNotice(
-        `Top-up receipt ${tx.id} (${formatPkr(tx.amountPkr)}) logged for finance verification. Balance updates once verified.`
-      );
+      if (resubmittingPayment) {
+        const tx = await resubmitRejectedPaymentProof({
+          payment: resubmittingPayment,
+          uid: firebaseUser.uid,
+          method: topupMethod,
+          amountPkr: topupAmount,
+          transactionRef,
+          accountTitle: accountTitle || currentUser?.fullName || '',
+          notes: topupNote,
+        });
+        setNotice(`Replacement proof ${tx.id} was submitted for ${tx.bookingRef}. The rejected transaction and reason remain in your history.`);
+        setResubmittingPayment(null);
+      } else {
+        const tx = await submitWalletTopupRequest({
+          uid: firebaseUser.uid,
+          userEmail: firebaseUser.email || currentUser?.email || '',
+          customerName: firebaseUser.displayName || currentUser?.fullName || 'Pilgrim Member',
+          method: topupMethod,
+          amountPkr: topupAmount,
+          transactionRef,
+          accountTitle: accountTitle || currentUser?.fullName || '',
+          notes: topupNote || `Wallet deposit via ${selectedChannel.shortLabel}`,
+        });
+        setNotice(
+          `Top-up receipt ${tx.id} (${formatPkr(tx.amountPkr)}) logged for finance verification. Balance updates once verified.`
+        );
+      }
       setTransactionRef('');
+      setAccountTitle('');
       setTopupNote('');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to submit wallet top-up.');
@@ -239,7 +257,7 @@ export function ClientWalletView({
           </h1>
           <p className="text-sm text-slate-600 max-w-md leading-relaxed">
             Sign in with Google or your Pilgrim Account to view your live PKR balance, deposit via
-            Raast / Meezan Bank, JazzCash, EasyPaisa, or Card, and settle Umrah or Flight bookings
+            our official bank accounts, JazzCash, EasyPaisa, or Card, and settle Umrah or Flight bookings
             in one click.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
@@ -374,12 +392,26 @@ export function ClientWalletView({
                 <Plus className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-base font-bold text-slate-900">Top Up Pilgrim Wallet</h2>
+                <h2 className="text-base font-bold text-slate-900">
+                  {resubmittingPayment ? 'Resubmit Payment Proof' : 'Top Up Pilgrim Wallet'}
+                </h2>
                 <p className="text-xs text-slate-500">
-                  Raast, Meezan Bank, JazzCash, EasyPaisa, or Card
+                  {resubmittingPayment
+                    ? `Replacement proof for ${resubmittingPayment.bookingRef}. Enter the corrected transfer details.`
+                    : 'Official Bank Accounts, JazzCash, EasyPaisa, or Card'}
                 </p>
               </div>
             </div>
+
+            {resubmittingPayment && (
+              <button
+                type="button"
+                onClick={() => setResubmittingPayment(null)}
+                className="self-start text-xs font-semibold text-slate-600 underline cursor-pointer"
+              >
+                Cancel resubmission
+              </button>
+            )}
 
             <div className="grid grid-cols-2 gap-2">
               {ONLINE_PAYMENT_CHANNELS.map((ch) => {
@@ -409,32 +441,36 @@ export function ClientWalletView({
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex flex-col gap-2">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="text-xs font-bold text-slate-900">{selectedChannel.bankOrRail}</div>
-                  <div className="text-[11px] text-slate-600">{selectedChannel.accountTitle}</div>
-                  <div className="text-xs font-mono font-bold text-secondary mt-1 tabular-nums">
-                    {selectedChannel.accountNumber}
+              {selectedChannel.bankAccounts?.length ? (
+                <OfficialBankAccounts accounts={selectedChannel.bankAccounts} />
+              ) : (
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-bold text-slate-900">{selectedChannel.bankOrRail}</div>
+                    <div className="text-[11px] text-slate-600">{selectedChannel.accountTitle}</div>
+                    <div className="text-xs font-mono font-bold text-secondary mt-1 tabular-nums">
+                      {selectedChannel.accountNumber}
+                    </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopy(selectedChannel.accountNumber, selectedChannel.id)}
+                    className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    {copiedKey === selectedChannel.id ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-secondary" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void handleCopy(selectedChannel.accountNumber, selectedChannel.id)}
-                  className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer shrink-0"
-                >
-                  {copiedKey === selectedChannel.id ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-secondary" />
-                      <span>Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy</span>
-                    </>
-                  )}
-                </button>
-              </div>
+              )}
               <p className="text-[11px] text-slate-500">{selectedChannel.instructions}</p>
             </div>
 
@@ -504,7 +540,11 @@ export function ClientWalletView({
               disabled={submitting}
               className="w-full py-3 rounded-xl bg-secondary hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-70"
             >
-              {submitting ? 'Submitting Receipt...' : 'Submit Deposit for Verification'}
+              {submitting
+                ? 'Submitting Receipt...'
+                : resubmittingPayment
+                  ? 'Resubmit Proof for Verification'
+                  : 'Submit Deposit for Verification'}
             </button>
           </form>
 
@@ -652,6 +692,39 @@ export function ClientWalletView({
                                 )}
                                 {formatPaymentStatusLabel(tx.status)}
                               </span>
+                              {tx.status === 'rejected' && (tx.rejectionReason || tx.notes) && (
+                                <p className="mt-2 max-w-[250px] text-left text-[11px] leading-relaxed text-red-700">
+                                  <span className="font-bold">Reason: </span>
+                                  {tx.rejectionReason || tx.notes}
+                                </p>
+                              )}
+                              {tx.status === 'rejected' &&
+                                (tx.type === 'topup' || tx.type === 'booking_payment') &&
+                                tx.method !== 'wallet' &&
+                                tx.method !== 'office_cash' && (() => {
+                                  const pendingReplacement = transactions.some(
+                                    (other) => other.id !== tx.id && other.bookingRef === tx.bookingRef && other.status === 'pending_verification'
+                                  );
+                                  return (
+                                    <button
+                                      type="button"
+                                      disabled={pendingReplacement}
+                                      onClick={() => {
+                                        setResubmittingPayment(tx);
+                                        setTopupMethod(tx.method as Exclude<PaymentMethod, 'wallet' | 'office_cash'>);
+                                        setTopupAmount(tx.amountPkr);
+                                        setTransactionRef('');
+                                        setAccountTitle('');
+                                        setTopupNote('');
+                                        setErrorMsg(null);
+                                        setNotice(`Enter a new transaction reference for ${tx.bookingRef}.`);
+                                      }}
+                                      className="mt-2 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                      {pendingReplacement ? 'Replacement Pending' : 'Resubmit Proof'}
+                                    </button>
+                                  );
+                                })()}
                             </td>
                           </tr>
                         );

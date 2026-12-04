@@ -5,9 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import nodemailer from 'nodemailer';
-import { getApp, getApps, initializeApp } from 'firebase-admin/app';
+import { cert, getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
+import { FieldValue, getFirestore as getAdminFirestore } from 'firebase-admin/firestore';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+import flightSearchHandler from './api/flights/search.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -102,6 +104,14 @@ function verifyStaffSessionToken(token: string): boolean {
 
 // Read projectId from firebase-applet-config.json so Firebase ID tokens verify without needing extra IAM
 function loadFirebaseProjectId(): string | null {
+  const emulatorProjectId = process.env.FIREBASE_PROJECT_ID?.trim();
+  if (
+    emulatorProjectId &&
+    process.env.FIREBASE_AUTH_EMULATOR_HOST &&
+    process.env.FIRESTORE_EMULATOR_HOST
+  ) {
+    return emulatorProjectId;
+  }
   try {
     const configPath = path.resolve(__dirname, 'firebase-applet-config.json');
     if (fs.existsSync(configPath)) {
@@ -117,12 +127,75 @@ function loadFirebaseProjectId(): string | null {
 }
 
 const firebaseProjectId = loadFirebaseProjectId();
+let firebaseAdminCredentialError: string | null = null;
+let firebaseAdminServiceAccountConfigured = false;
 if (firebaseProjectId) {
   if (!getApps().length) {
-    initializeApp({ projectId: firebaseProjectId });
+    const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
+    if (serviceAccountJson) {
+      try {
+        const parsedServiceAccount = JSON.parse(serviceAccountJson) as {
+          project_id?: string;
+          client_email?: string;
+          private_key?: string;
+        };
+        if (!parsedServiceAccount.project_id || !parsedServiceAccount.client_email || !parsedServiceAccount.private_key) {
+          throw new Error('Required service account fields are missing.');
+        }
+        if (parsedServiceAccount.project_id !== firebaseProjectId) {
+          throw new Error('The service account project does not match the configured Firebase project.');
+        }
+        const serviceAccount = {
+          projectId: parsedServiceAccount.project_id,
+          clientEmail: parsedServiceAccount.client_email,
+          privateKey: parsedServiceAccount.private_key,
+        };
+        initializeApp({
+          credential: cert(serviceAccount),
+          projectId: firebaseProjectId,
+        });
+        firebaseAdminServiceAccountConfigured = true;
+      } catch {
+        firebaseAdminCredentialError = 'FIREBASE_SERVICE_ACCOUNT_JSON is invalid or belongs to a different Firebase project. Check the server-only credential configuration.';
+        console.error('Firebase Admin service account configuration is invalid; privileged APIs will be unavailable.');
+        initializeApp({ projectId: firebaseProjectId });
+      }
+    } else {
+      initializeApp({ projectId: firebaseProjectId });
+    }
   } else {
     getApp();
   }
+}
+
+function getFirebaseAdminConfigurationError(): string | null {
+  if (firebaseAdminCredentialError) return firebaseAdminCredentialError;
+  if (firebaseAdminServiceAccountConfigured) return null;
+  const adcPath = process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim();
+  const windowsAdcPath = process.env.APPDATA
+    ? path.join(process.env.APPDATA, 'gcloud', 'application_default_credentials.json')
+    : '';
+  const applicationDefaultAvailable = Boolean(
+    (adcPath && fs.existsSync(adcPath)) ||
+      (windowsAdcPath && fs.existsSync(windowsAdcPath)) ||
+      process.env.K_SERVICE ||
+      process.env.FUNCTIONS_EMULATOR === 'true' ||
+      (process.env.FIREBASE_AUTH_EMULATOR_HOST && process.env.FIRESTORE_EMULATOR_HOST)
+  );
+  return applicationDefaultAvailable
+    ? null
+    : 'Firebase Admin credentials are not configured. Set FIREBASE_SERVICE_ACCOUNT_JSON in the server environment.';
+}
+
+function sendApiError(res: express.Response, status: number, code: string, error: string) {
+  res.status(status).json({ ok: false, code, error });
+}
+
+function requireFirebaseAdminConfiguration(res: express.Response): boolean {
+  const error = getFirebaseAdminConfigurationError();
+  if (!error) return true;
+  sendApiError(res, 503, 'FIREBASE_ADMIN_NOT_CONFIGURED', error);
+  return false;
 }
 
 async function verifyBearerToken(authHeader: string | undefined): Promise<{
@@ -136,7 +209,7 @@ async function verifyBearerToken(authHeader: string | undefined): Promise<{
   const token = authHeader.slice('Bearer '.length).trim();
   if (!token) return null;
   try {
-    const decoded = await getAdminAuth().verifyIdToken(token);
+    const decoded = await getAdminAuth().verifyIdToken(token, true);
     return {
       uid: decoded.uid,
       email: (decoded.email || '').toLowerCase(),
@@ -539,6 +612,7 @@ ${urls
 
   // Primary Admin key rotation/generation endpoint
   app.post('/api/admin/generate-key', async (req, res) => {
+    if (!requireFirebaseAdminConfiguration(res)) return;
     const verifiedCaller = await verifyBearerToken(req.headers.authorization);
     if (!verifiedCaller || !verifiedCaller.emailVerified || verifiedCaller.email !== PRIMARY_ADMIN_EMAIL) {
       res.status(403).json({ error: 'Only Primary Admin can generate or rotate the Admin Access Key.' });
@@ -600,9 +674,10 @@ ${urls
 
   // Configurable SMTP Status Check (never returns SMTP_PASS)
   app.get('/api/admin/smtp-status', async (req, res) => {
+    if (!requireFirebaseAdminConfiguration(res)) return;
     const verified = await verifyBearerToken(req.headers.authorization);
-    if (!verified || !verified.emailVerified) {
-      res.status(401).json({ error: 'Authentication required.' });
+    if (!verified || !verified.emailVerified || verified.email !== PRIMARY_ADMIN_EMAIL) {
+      res.status(403).json({ error: 'Verified Super Admin access required.' });
       return;
     }
     res.json({
@@ -616,12 +691,66 @@ ${urls
     });
   });
 
+  // Read-only Firebase Admin health check: Auth project configuration and Firestore collection metadata only.
+  app.get('/api/admin/firebase-status', async (req, res) => {
+    if (firebaseAdminCredentialError) {
+      res.json({
+        status: 'connection_failed',
+        message: 'Firebase Admin credentials are invalid or do not match this Firebase project.',
+      });
+      return;
+    }
+    if (getFirebaseAdminConfigurationError()) {
+      res.json({
+        status: 'not_configured',
+        message: 'Set FIREBASE_SERVICE_ACCOUNT_JSON in the server-only environment to enable privileged Firebase Admin actions.',
+      });
+      return;
+    }
+
+    const caller = await verifyBearerToken(req.headers.authorization);
+    if (!caller) {
+      try {
+        await getAdminAuth().projectConfigManager().getProjectConfig();
+      } catch {
+        res.json({
+          status: 'connection_failed',
+          message: 'Firebase Admin could not connect to the configured Firebase project.',
+        });
+        return;
+      }
+      return sendApiError(res, 401, 'AUTH_REQUIRED', 'Verified Super Admin sign-in is required to view Firebase Admin connection status.');
+    }
+    if (!caller.emailVerified || caller.email !== PRIMARY_ADMIN_EMAIL) {
+      return sendApiError(res, 403, 'SUPER_ADMIN_REQUIRED', 'Verified Super Admin access is required to view Firebase Admin connection status.');
+    }
+
+    try {
+      const appProjectId = getApp().options.projectId;
+      if (!firebaseProjectId || appProjectId !== firebaseProjectId) {
+        throw new Error('Firebase project ID mismatch.');
+      }
+      await Promise.all([
+        getAdminAuth().projectConfigManager().getProjectConfig(),
+        getAdminFirestore().listCollections(),
+      ]);
+      res.json({ status: 'connected', projectId: firebaseProjectId });
+    } catch {
+      res.json({
+        status: 'connection_failed',
+        message: 'Firebase Admin could not connect to Auth and Firestore for the configured project.',
+      });
+    }
+  });
+
   // Dispatch Email via Configurable SMTP (Server Secrets + Admin overrides)
-  app.post('/api/email/send', async (req, res) => {
+  const sendEmailHandler: express.RequestHandler = async (req, res) => {
     const body = req.body as {
       toEmail?: string;
+      to?: string;
       subject?: string;
       messageText?: string;
+      text?: string;
       smtpOverride?: {
         smtpHost?: string;
         smtpPort?: number;
@@ -634,21 +763,37 @@ ${urls
       isAdminTest?: boolean;
     };
 
-    const recipient = (body.toEmail || '').trim();
+    const recipient = (body.toEmail || body.to || '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(recipient)) {
-      res.status(400).json({ error: 'Valid recipient email address is required.' });
+      sendApiError(res, 400, 'INVALID_RECIPIENT', 'Valid recipient email address is required.');
       return;
     }
 
+    if (!requireFirebaseAdminConfiguration(res)) return;
+
     const verifiedCaller = await verifyBearerToken(req.headers.authorization);
+
+    if (!verifiedCaller || !verifiedCaller.emailVerified) {
+      sendApiError(res, 401, 'AUTH_REQUIRED', 'Verified Firebase sign-in is required to send email.');
+      return;
+    }
+    if (verifiedCaller.email !== PRIMARY_ADMIN_EMAIL && verifiedCaller.email !== recipient.toLowerCase()) {
+      sendApiError(res, 403, 'EMAIL_RECIPIENT_FORBIDDEN', 'Customer accounts may send booking emails only to their verified email address.');
+      return;
+    }
+
+    if (req.path.endsWith('/admin/send-email') && (!verifiedCaller || !verifiedCaller.emailVerified || verifiedCaller.email !== PRIMARY_ADMIN_EMAIL)) {
+      sendApiError(res, 403, 'SUPER_ADMIN_REQUIRED', 'Verified Super Admin access is required to send payment notifications.');
+      return;
+    }
 
     if (body.isAdminTest) {
       if (!verifiedCaller || !verifiedCaller.emailVerified) {
-        res.status(401).json({ error: 'Admin sign-in required to send SMTP test emails.' });
+        sendApiError(res, 401, 'AUTH_REQUIRED', 'Admin sign-in required to send SMTP test emails.');
         return;
       }
       if (verifiedCaller.email !== PRIMARY_ADMIN_EMAIL) {
-        res.status(403).json({ error: 'Super Admin access required for SMTP test dispatch.' });
+        sendApiError(res, 403, 'SUPER_ADMIN_REQUIRED', 'Super Admin access required for SMTP test dispatch.');
         return;
       }
     }
@@ -676,19 +821,14 @@ ${urls
     const replyTo = cleanHeader(override?.replyTo || 'chalmadina99@gmail.com', 120);
 
     const subject = cleanHeader(body.subject || 'Chal Madina Booking Notification', 180);
-    const plainText = (body.messageText || '').trim().slice(0, 5000);
+    const plainText = (body.messageText || body.text || '').trim().slice(0, 5000);
     if (!plainText) {
-      res.status(400).json({ error: 'Email message body cannot be empty.' });
+      sendApiError(res, 400, 'EMPTY_EMAIL_BODY', 'Email message body cannot be empty.');
       return;
     }
 
     if (!host || !user || !pass) {
-      res.status(200).json({
-        dispatched: false,
-        queuedLocally: true,
-        notice:
-          'SMTP_HOST / SMTP_USER / SMTP_PASS are not yet configured in server Secrets. Configure them in Settings > Secrets to deliver live outbound emails.',
-      });
+      sendApiError(res, 503, 'SMTP_NOT_CONFIGURED', 'SMTP_HOST, SMTP_USER, and SMTP_PASS must be configured in the server environment before email can be sent.');
       return;
     }
 
@@ -727,15 +867,185 @@ ${urls
       res.json({
         dispatched: true,
         messageId: info.messageId,
-        notice: `Email delivered to ${recipient} via ${host}.`,
+        notice: `SMTP provider accepted the email for ${recipient} via ${host}.`,
       });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'SMTP delivery failed.';
       res.status(502).json({
+        ok: false,
+        code: 'SMTP_DELIVERY_FAILED',
         dispatched: false,
         error: `SMTP Error: ${msg}`,
       });
     }
+  };
+
+  app.post('/api/email/send', sendEmailHandler);
+  // Keep the URL already used by payment approval/rejection and notification resend UI.
+  app.post('/api/admin/send-email', sendEmailHandler);
+
+  const verifySuperAdminRequest = async (req: express.Request, res: express.Response) => {
+    if (!requireFirebaseAdminConfiguration(res)) return false;
+    const caller = await verifyBearerToken(req.headers.authorization);
+    if (!caller || !caller.emailVerified || caller.email !== PRIMARY_ADMIN_EMAIL) {
+      sendApiError(res, 403, 'SUPER_ADMIN_REQUIRED', 'Verified Super Admin access required.');
+      return false;
+    }
+    return true;
+  };
+
+  const writeUserAudit = async (uid: string, action: string, actorUid: string) => {
+    await getAdminFirestore().collection('adminAuditLogs').add({
+      action,
+      targetUid: uid,
+      actorUid,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  };
+
+  app.get('/api/admin/users/:uid', async (req, res) => {
+    if (!(await verifySuperAdminRequest(req, res))) return;
+    try {
+      const uid = String(req.params.uid || '').trim();
+      if (!uid || uid.length > 128) return res.status(400).json({ error: 'Invalid user ID.' });
+      const [user, profileSnap, bookingsSnap, paymentsSnap] = await Promise.all([
+        getAdminAuth().getUser(uid).catch(() => null),
+        getAdminFirestore().collection('users').doc(uid).get(),
+        getAdminFirestore().collection('bookings').where('ownerUid', '==', uid).get(),
+        getAdminFirestore().collection('payments').where('ownerUid', '==', uid).get(),
+      ]);
+      const bookings: Array<{ id: string; bookingStatus?: string; status?: string; totalAmountPkr?: number; paidAmountPkr?: number }> = bookingsSnap.docs.map((d) => {
+        const { verificationPin: _privatePin, ...booking } = d.data();
+        return { id: d.id, ...booking };
+      });
+      const payments: Array<{ id: string; status?: string; type?: string; amountPkr?: number }> = paymentsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      await writeUserAudit(uid, 'view_user_profile', (await verifyBearerToken(req.headers.authorization))!.uid);
+      res.json({
+        user: {
+          uid,
+          email: user?.email || profileSnap.data()?.email || null,
+          displayName: user?.displayName || profileSnap.data()?.fullName || null,
+          phoneNumber: user?.phoneNumber || profileSnap.data()?.phone || null,
+          emailVerified: user?.emailVerified || false,
+          disabled: user?.disabled || false,
+          creationTime: user?.metadata.creationTime || profileSnap.data()?.createdAt || null,
+          lastSignInTime: user?.metadata.lastSignInTime || profileSnap.data()?.lastLoginAt || null,
+          profile: profileSnap.exists ? profileSnap.data() : null,
+          bookings,
+          payments,
+          totalSpendingPkr: payments.reduce((sum, p) => sum + (p.status === 'verified' && p.type === 'booking_payment' ? Number(p.amountPkr) || 0 : 0), 0),
+          outstandingBalancePkr: bookings.reduce((sum, b) => sum + (b.bookingStatus === 'cancelled' || b.status === 'cancelled' ? 0 : Math.max(0, (Number(b.totalAmountPkr) || 0) - (Number(b.paidAmountPkr) || 0))), 0),
+        },
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Firebase Admin SDK request failed.';
+      const configurationError = getFirebaseAdminConfigurationError();
+      if (configurationError) {
+        return sendApiError(res, 503, 'FIREBASE_ADMIN_NOT_CONFIGURED', configurationError);
+      }
+      const needsCredentials = /credential|application default|insufficient permission|default credentials/i.test(message);
+      sendApiError(
+        res,
+        needsCredentials ? 503 : 404,
+        needsCredentials ? 'FIREBASE_ADMIN_REQUEST_FAILED' : 'USER_NOT_FOUND',
+        needsCredentials
+          ? 'Firebase Admin SDK could not complete the user profile request. Verify the server credentials and permissions.'
+          : 'User was not found or profile data could not be loaded.',
+      );
+    }
+  });
+
+  app.patch('/api/admin/users/:uid', async (req, res) => {
+    if (!(await verifySuperAdminRequest(req, res))) return;
+    try {
+      const uid = String(req.params.uid || '').trim();
+      const displayName = typeof req.body?.displayName === 'string' ? req.body.displayName.trim().slice(0, 100) : '';
+      const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim().slice(0, 32) : undefined;
+      if (!uid || uid.length > 128 || !displayName) return res.status(400).json({ error: 'Valid user ID and full name are required.' });
+      await getAdminAuth().updateUser(uid, { displayName });
+      await getAdminFirestore().collection('users').doc(uid).set({ fullName: displayName, ...(phone !== undefined ? { phone } : {}), updatedAt: new Date().toISOString() }, { merge: true });
+      const actor = (await verifyBearerToken(req.headers.authorization))!;
+      await writeUserAudit(uid, 'update_user_profile', actor.uid);
+      res.json({ ok: true });
+    } catch {
+      res.status(503).json({ error: 'User update unavailable. Verify Firebase Admin credentials and user data.' });
+    }
+  });
+
+  app.post('/api/admin/users/:uid/:action', async (req, res) => {
+    if (!(await verifySuperAdminRequest(req, res))) return;
+    const uid = String(req.params.uid || '').trim();
+    const action = String(req.params.action || '');
+    if (!uid || uid.length > 128 || !['disable', 'enable', 'revoke-sessions', 'archive', 'restore'].includes(action)) {
+      return res.status(400).json({ error: 'Invalid user action.' });
+    }
+    const caller = (await verifyBearerToken(req.headers.authorization))!;
+    if (uid === caller.uid && ['disable', 'archive'].includes(action)) {
+      return res.status(409).json({ error: 'You cannot disable or archive the current super admin account.' });
+    }
+    try {
+      const authApi = getAdminAuth();
+      const profileRef = getAdminFirestore().collection('users').doc(uid);
+      const now = new Date().toISOString();
+      if (action === 'disable' || action === 'enable') {
+        await authApi.updateUser(uid, { disabled: action === 'disable' });
+        await profileRef.set({ accountStatus: action === 'disable' ? 'disabled' : 'active', updatedAt: now }, { merge: true });
+      } else if (action === 'revoke-sessions') {
+        await authApi.revokeRefreshTokens(uid);
+      } else if (action === 'archive') {
+        await authApi.updateUser(uid, { disabled: true });
+        await profileRef.set({ accountStatus: 'archived', archivedAt: now, updatedAt: now }, { merge: true });
+      } else {
+        await authApi.updateUser(uid, { disabled: false });
+        await profileRef.set({ accountStatus: 'active', archivedAt: FieldValue.delete(), updatedAt: now }, { merge: true });
+      }
+      await writeUserAudit(uid, action, caller.uid);
+      res.json({ ok: true, action });
+    } catch {
+      res.status(503).json({ error: 'User action unavailable. Verify Firebase Admin credentials and permissions.' });
+    }
+  });
+
+  app.delete('/api/admin/users/:uid', async (req, res) => {
+    if (!(await verifySuperAdminRequest(req, res))) return;
+    const uid = String(req.params.uid || '').trim();
+    const caller = (await verifyBearerToken(req.headers.authorization))!;
+    if (!uid || uid.length > 128) return res.status(400).json({ error: 'Invalid user ID.' });
+    if (uid === caller.uid) return res.status(409).json({ error: 'The current super admin account cannot be deleted.' });
+    const profileRef = getAdminFirestore().collection('users').doc(uid);
+    try {
+      await profileRef.set({ accountStatus: 'deletion_pending', deletionRequestedAt: new Date().toISOString() }, { merge: true });
+      await getAdminAuth().revokeRefreshTokens(uid);
+      await getAdminAuth().deleteUser(uid);
+      await profileRef.set({ accountStatus: 'deleted', deletedAt: new Date().toISOString() }, { merge: true });
+      await writeUserAudit(uid, 'delete_auth_user_preserve_history', caller.uid);
+      res.json({ ok: true, historyPreserved: true });
+    } catch {
+      await profileRef.set({ accountStatus: 'deletion_failed' }, { merge: true }).catch(() => undefined);
+      res.status(503).json({ error: 'Account deletion failed. Historical bookings and payments were preserved; review the user record before retrying.' });
+    }
+  });
+
+  app.get('/api/flights/search', (req, res, next) => {
+    void flightSearchHandler(req, res).catch(next);
+  });
+
+  // Keep API misses and body-parser failures in JSON instead of letting Vite's SPA fallback serve index.html.
+  app.use('/api', (_req, res) => {
+    sendApiError(res, 404, 'API_ROUTE_NOT_FOUND', 'No API route matches this URL and HTTP method.');
+  });
+  app.use('/api', (err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (res.headersSent) return next(err);
+    const status = typeof err === 'object' && err !== null && 'status' in err && typeof err.status === 'number'
+      ? err.status
+      : 500;
+    const code = status === 400 ? 'INVALID_JSON' : status === 413 ? 'REQUEST_TOO_LARGE' : 'API_REQUEST_FAILED';
+    const message = status === 400
+      ? 'Request body must contain valid JSON.'
+      : status === 413
+        ? 'Request body exceeds the 1 MB limit.'
+        : 'The API request could not be completed.';
+    sendApiError(res, status, code, message);
   });
 
   return app;
@@ -748,7 +1058,7 @@ async function startServer() {
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, ws: { port: Number(process.env.VITE_HMR_PORT) || 24679 } },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -765,7 +1075,7 @@ async function startServer() {
     });
   }
 
-  const port = Number(process.env.PORT) || 3000;
+  const port = Number(process.env.PORT) || 3100;
   app.listen(port, '0.0.0.0', () => {
     console.log(`Chal Madina server listening on http://localhost:${port}`);
   });

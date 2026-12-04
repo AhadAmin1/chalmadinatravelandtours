@@ -18,7 +18,7 @@ Built as a responsive green-and-white full-stack application with Umrah & Hajj b
 
 ```text
 ├── index.html                        # Document entry, SEO meta & fonts
-├── server.ts                         # Express server (port 3000), API routes & Vite dev bridge
+├── server.ts                         # Express server (port 3100), API routes & Vite dev bridge
 ├── firestore.rules                   # Hardened Firestore rules (bookings, wallets, payments, catalog)
 ├── firebase-blueprint.json           # Firestore collections & schema blueprint
 ├── .env.example                      # Required server-side environment variables
@@ -78,10 +78,11 @@ Built as a responsive green-and-white full-stack application with Umrah & Hajj b
    npm install
    ```
 2. Copy `.env.example` to `.env` and fill in optional credentials (`GEMINI_API_KEY`, `SMTP_*`, `AMADEUS_*`).
-3. Start development server on port `3000`:
+3. Start development server on port `3100`:
    ```bash
    npm run dev
    ```
+   Open `http://localhost:3100`. To run Vite separately, use `npm run dev:ui -- --port 5173`; its `/api` requests proxy to Express on port 3100.
 4. Type-check and build for production:
    ```bash
    npm run lint

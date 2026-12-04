@@ -256,6 +256,7 @@ export interface PaymentTransaction {
   transactionRef: string;
   accountTitle?: string;
   notes?: string;
+  rejectionReason?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -268,17 +269,51 @@ export interface OnlinePaymentChannel {
   accountNumber: string;
   bankOrRail: string;
   instructions: string;
+  bankAccounts?: OfficialBankAccount[];
 }
+
+export interface OfficialBankAccount {
+  bankName: string;
+  branch: string;
+  accountTitle: string;
+  accountNumber: string;
+  iban: string;
+}
+
+export const OFFICIAL_BANK_ACCOUNTS: OfficialBankAccount[] = [
+  {
+    bankName: 'Bank AL Habib',
+    branch: 'Internal transfer within Bank AL Habib',
+    accountTitle: 'CHAL MADINA TRAVEL AND TOURS',
+    accountNumber: '12660981022854018',
+    iban: 'PK61BAHL1266098102285401',
+  },
+  {
+    bankName: 'United Bank Limited (UBL)',
+    branch: 'Rahimabad Branch (0188)',
+    accountTitle: 'CHAL MADINA TRAVEL AND TOURS',
+    accountNumber: '0188332079376',
+    iban: 'PK13UNIL0109000332079376',
+  },
+  {
+    bankName: 'Bank Makramah Limited',
+    branch: 'Water Pump Branch, Karachi',
+    accountTitle: 'CHAL MADINA TRAVEL AND TOURS',
+    accountNumber: '01021920311714135392',
+    iban: 'PK71SUMB0219027140135392',
+  },
+];
 
 export const ONLINE_PAYMENT_CHANNELS: OnlinePaymentChannel[] = [
   {
     id: 'raast_bank',
-    label: 'Raast / Meezan Bank IBAN Transfer',
-    shortLabel: 'Raast / Bank',
-    accountTitle: 'CHAL MADINA TRAVEL & TOURS (PVT) LTD',
-    accountNumber: 'PK42 MEZN 0002 4101 0584 9210',
-    bankOrRail: 'Meezan Bank Ltd · Ayesha Manzil Branch, Karachi',
-    instructions: 'Transfer via Raast ID or IBAN from any Pakistani bank app and enter the 6+ digit RRN/TID.',
+    label: 'Official Bank Transfer',
+    shortLabel: 'Bank Transfer',
+    accountTitle: 'CHAL MADINA TRAVEL AND TOURS',
+    accountNumber: OFFICIAL_BANK_ACCOUNTS[0].iban,
+    bankOrRail: 'Bank AL Habib · UBL · Bank Makramah',
+    instructions: 'Transfer to any one official account listed above and enter the transfer reference / RRN.',
+    bankAccounts: OFFICIAL_BANK_ACCOUNTS,
   },
   {
     id: 'jazzcash',
@@ -367,6 +402,24 @@ export interface SeoFaqItem {
   question: string;
   answer: string;
 }
+
+export interface HomePageContent {
+  headline: string;
+  description: string;
+  primaryCtaLabel: string;
+  secondaryCtaLabel: string;
+  hajjCtaLabel: string;
+  updatedAt?: string;
+}
+
+export const DEFAULT_HOME_PAGE_CONTENT: HomePageContent = {
+  headline: 'Best Umrah, Flights & Global Tours Crafted With Trust',
+  description:
+    'December Winter & Rajab 15-Day Umrah groups starting from PKR 255,000, live airline seat booking, and guided international tours from Ayesha Manzil, Karachi.',
+  primaryCtaLabel: 'Build Custom Umrah',
+  secondaryCtaLabel: 'International Tours',
+  hajjCtaLabel: 'Hajj 2026 Dossier',
+};
 
 export interface SeoConfig {
   siteTitle: string;

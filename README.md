@@ -9,7 +9,7 @@ chal-madina-travel-&-tours/
 ├── client/            # Public website (React 19 + Vite, port 3000)
 ├── admin/             # Admin dashboard (React 19 + Vite, port 3001)
 ├── server/            # Backend REST API (Node.js + Express + MongoDB, port 5000)
-├── firebase-portal/   # Standalone Firebase + Express portal (port 3000)
+├── firebase-portal/   # Standalone Firebase + Express portal (port 3100)
 │   └── docs/          # Admin & security guides
 ├── package.json       # Root shortcut scripts
 └── README.md
@@ -62,7 +62,7 @@ Open: `http://localhost:3001`
 
 ## How to Run the Standalone Firebase Portal (`firebase-portal/`)
 
-If you want to run the Firebase + Express version instead (shares port `3000`, so stop `client` first):
+To run the Firebase + Express portal alongside the separate root `client/` app:
 
 ```powershell
 cd firebase-portal
@@ -74,7 +74,7 @@ Or from the root folder (after installing dependencies inside `firebase-portal/`
 ```powershell
 npm run dev:firebase
 ```
-Open: `http://localhost:3000`
+Open: `http://localhost:3100`
 
 ---
 
@@ -85,7 +85,7 @@ Open: `http://localhost:3000`
 | `npm run dev:server` | Start Express + MongoDB API (`:5000`) |
 | `npm run dev:client` | Start Public Website (`:3000`) |
 | `npm run dev:admin` | Start Admin Panel (`:3001`) |
-| `npm run dev:firebase` | Start Standalone Firebase Portal (`:3000`) |
+| `npm run dev:firebase` | Start Standalone Firebase Portal (`:3100`) |
 | `npm run lint:client` | Type-check `client` |
 | `npm run lint:admin` | Type-check `admin` |
 | `npm run build:client` | Production build for `client` |

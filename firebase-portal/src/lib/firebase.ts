@@ -1,9 +1,16 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import { connectAuthEmulator, getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const useFirebaseEmulator = import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true';
+const runtimeFirebaseConfig = {
+  ...firebaseConfig,
+  ...(useFirebaseEmulator && import.meta.env.VITE_FIREBASE_PROJECT_ID
+    ? { projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID }
+    : {}),
+};
+const app = getApps().length ? getApp() : initializeApp(runtimeFirebaseConfig);
 
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey &&
@@ -19,6 +26,12 @@ export const db =
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+if (useFirebaseEmulator) {
+  const emulatorHost = import.meta.env.VITE_FIREBASE_EMULATOR_HOST || '127.0.0.1';
+  connectAuthEmulator(auth, `http://${emulatorHost}:9099`, { disableWarnings: true });
+  connectFirestoreEmulator(db, emulatorHost, 8080);
+}
 
 export const PRIMARY_ADMIN_EMAIL = 'chalmadinatravelandtours@gmail.com';
 

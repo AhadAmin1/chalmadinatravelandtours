@@ -38,6 +38,7 @@ import { SeoHead } from './components/SeoHead';
 import { UmrahPackagesView } from './components/UmrahPackagesView';
 import { ZiyaratGroupsView } from './components/ZiyaratGroupsView';
 import {
+  DEFAULT_HOME_PAGE_CONTENT,
   DEFAULT_SEO_CONFIG,
   FLIGHT_SCHEDULES,
   GALLERY_MOMENTS,
@@ -47,6 +48,7 @@ import {
   urlToRoutePath,
   type DepartureHub,
   type FlightSchedule,
+  type HomePageContent,
   type PackageTier,
   type PilgrimReview,
   type RoutePath,
@@ -57,10 +59,12 @@ import {
 import type { PopularFlightRoute } from './data/sastaticketData';
 import { AdminLayout, MinimalLayout, PublicLayout } from './layouts/Layouts';
 import { auth, isFirebaseConfigured } from './lib/firebase';
+import { apiRequest } from './lib/apiRequest';
 import {
   deleteBookingAndTrackerAdmin,
   resolveUserRole,
   subscribeFlights,
+  subscribeHomePageContent,
   subscribePackages,
   subscribePublishedReviews,
   subscribeSeoConfig,
@@ -90,6 +94,7 @@ interface AdminRouteOutletProps {
   packages: UmrahPackage[];
   flights: FlightSchedule[];
   seoConfig: SeoConfig;
+  homepageContent: HomePageContent;
   staffKeyUnlocked: boolean;
   onStaffUnlock: (token: string, expiresAt: number) => void;
   onTabChange: (tab: AdminTab) => void;
@@ -101,6 +106,7 @@ function AdminRouteOutlet({
   packages,
   flights,
   seoConfig,
+  homepageContent,
   staffKeyUnlocked,
   onStaffUnlock,
   onTabChange,
@@ -123,6 +129,7 @@ function AdminRouteOutlet({
         packages={packages}
         flights={flights}
         seoConfig={seoConfig}
+        homepageContent={homepageContent}
         initialTab={resolvedTab}
         onTabChange={onTabChange}
         staffKeyUnlocked={staffKeyUnlocked}
@@ -145,6 +152,7 @@ export default function App() {
   const [flights, setFlights] = useState<FlightSchedule[]>(FLIGHT_SCHEDULES);
   const [reviews, setReviews] = useState<PilgrimReview[]>(INITIAL_REVIEWS);
   const [seoConfig, setSeoConfig] = useState<SeoConfig>(DEFAULT_SEO_CONFIG);
+  const [homepageContent, setHomepageContent] = useState<HomePageContent>(DEFAULT_HOME_PAGE_CONTENT);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [isStaffUser, setIsStaffUser] = useState(false);
   const [staffKeyUnlocked, setStaffKeyUnlocked] = useState(false);
@@ -224,12 +232,14 @@ export default function App() {
       () => setReviews(INITIAL_REVIEWS)
     );
     const unsubSeo = subscribeSeoConfig((cfg) => setSeoConfig(cfg));
+    const unsubHomepage = subscribeHomePageContent((content) => setHomepageContent(content));
 
     return () => {
       unsubPkgs();
       unsubFlights();
       unsubReviews();
       unsubSeo();
+      unsubHomepage();
     };
   }, []);
 
@@ -249,12 +259,10 @@ export default function App() {
       return;
     }
 
-    fetch('/api/admin/verify-session', {
+    apiRequest<{ valid?: boolean; ok?: boolean }>('/api/admin/verify-session', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, staffToken: token }),
+      body: { token, staffToken: token },
     })
-      .then((res) => (res.ok ? res.json() : { valid: false, ok: false }))
       .then((data: { valid?: boolean; ok?: boolean }) => {
         if (!active) return;
         const ok = Boolean(data?.ok || data?.valid);
@@ -620,6 +628,7 @@ export default function App() {
                 packages={packages}
                 reviews={reviews}
                 seoConfig={seoConfig}
+                homepageContent={homepageContent}
                 onNavigate={handleNavigate}
                 onSearchJourney={handleSearchJourney}
                 onViewPackage={(pkg) => setActivePackageModal(pkg)}
@@ -783,6 +792,7 @@ export default function App() {
                 packages={packages}
                 flights={flights}
                 seoConfig={seoConfig}
+                homepageContent={homepageContent}
                 staffKeyUnlocked={staffKeyUnlocked}
                 onStaffUnlock={handleStaffUnlock}
                 onTabChange={(tab) => navigate(tab === 'overview' ? '/admin' : `/admin/${tab}`)}
@@ -798,6 +808,7 @@ export default function App() {
                 packages={packages}
                 flights={flights}
                 seoConfig={seoConfig}
+                homepageContent={homepageContent}
                 staffKeyUnlocked={staffKeyUnlocked}
                 onStaffUnlock={handleStaffUnlock}
                 onTabChange={(tab) => navigate(tab === 'overview' ? '/admin' : `/admin/${tab}`)}

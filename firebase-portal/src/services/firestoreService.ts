@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   deleteDoc,
   doc,
   getDoc,
@@ -15,6 +16,7 @@ import {
 } from 'firebase/firestore';
 import {
   DEFAULT_SEO_CONFIG,
+  DEFAULT_HOME_PAGE_CONTENT,
   DEFAULT_SMTP_CONFIG,
   FLIGHT_SCHEDULES,
   INITIAL_REVIEWS,
@@ -24,6 +26,7 @@ import {
   type BookingRecord,
   type BookingStage,
   type FlightSchedule,
+  type HomePageContent,
   type PaymentMethod,
   type PaymentStatus,
   type PaymentTransaction,
@@ -45,6 +48,35 @@ import {
 import { normalizeAgentId } from '../utils/pilgrimageLogic';
 
 export type StaffRole = 'admin' | 'agent' | 'customer';
+
+const HOME_PAGE_PREVIEW_STORAGE_KEY = 'chal_madina_homepage_preview_v1';
+const HOME_PAGE_PREVIEW_EVENT = 'chal-madina-homepage-preview-updated';
+
+function readLocalHomePagePreview(): HomePageContent | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(HOME_PAGE_PREVIEW_STORAGE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw) as Partial<HomePageContent>;
+    if (
+      typeof data.headline !== 'string' ||
+      typeof data.description !== 'string' ||
+      typeof data.primaryCtaLabel !== 'string' ||
+      typeof data.secondaryCtaLabel !== 'string' ||
+      typeof data.hajjCtaLabel !== 'string'
+    ) return null;
+    return {
+      headline: data.headline,
+      description: data.description,
+      primaryCtaLabel: data.primaryCtaLabel,
+      secondaryCtaLabel: data.secondaryCtaLabel,
+      hajjCtaLabel: data.hajjCtaLabel,
+      updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
 
 function cleanForFirestore<T extends object>(obj: T): T {
   const result: Record<string, unknown> = {};
@@ -177,6 +209,65 @@ export function subscribeSeoConfig(onData: (cfg: SeoConfig) => void): Unsubscrib
       onData(DEFAULT_SEO_CONFIG);
     }
   );
+}
+
+export function subscribeHomePageContent(onData: (content: HomePageContent) => void): Unsubscribe {
+  let firestoreContent = DEFAULT_HOME_PAGE_CONTENT;
+  let stopped = false;
+  const publish = () => {
+    if (stopped) return;
+    onData(readLocalHomePagePreview() || firestoreContent);
+  };
+  const onLocalPreviewChange = () => publish();
+  const onOtherTabPreviewChange = (event: StorageEvent) => {
+    if (event.key === HOME_PAGE_PREVIEW_STORAGE_KEY) publish();
+  };
+  const removePreviewListeners = () => {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener(HOME_PAGE_PREVIEW_EVENT, onLocalPreviewChange);
+      window.removeEventListener('storage', onOtherTabPreviewChange);
+    }
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener(HOME_PAGE_PREVIEW_EVENT, onLocalPreviewChange);
+    window.addEventListener('storage', onOtherTabPreviewChange);
+  }
+  publish();
+  if (import.meta.env.DEV) {
+    return () => {
+      stopped = true;
+      removePreviewListeners();
+    };
+  }
+  const unsubscribeFirestore = onSnapshot(
+    doc(db, 'settings', 'homepage'),
+    (snap) => {
+      if (!snap.exists()) {
+        firestoreContent = DEFAULT_HOME_PAGE_CONTENT;
+        publish();
+        return;
+      }
+      const data = snap.data() as Partial<HomePageContent>;
+      firestoreContent = {
+        headline: typeof data.headline === 'string' ? data.headline : DEFAULT_HOME_PAGE_CONTENT.headline,
+        description: typeof data.description === 'string' ? data.description : DEFAULT_HOME_PAGE_CONTENT.description,
+        primaryCtaLabel: typeof data.primaryCtaLabel === 'string' ? data.primaryCtaLabel : DEFAULT_HOME_PAGE_CONTENT.primaryCtaLabel,
+        secondaryCtaLabel: typeof data.secondaryCtaLabel === 'string' ? data.secondaryCtaLabel : DEFAULT_HOME_PAGE_CONTENT.secondaryCtaLabel,
+        hajjCtaLabel: typeof data.hajjCtaLabel === 'string' ? data.hajjCtaLabel : DEFAULT_HOME_PAGE_CONTENT.hajjCtaLabel,
+        updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : undefined,
+      };
+      publish();
+    },
+    () => {
+      firestoreContent = DEFAULT_HOME_PAGE_CONTENT;
+      publish();
+    }
+  );
+  return () => {
+    stopped = true;
+    unsubscribeFirestore();
+    removePreviewListeners();
+  };
 }
 
 export async function seedCatalogToFirestore(): Promise<{
@@ -694,6 +785,33 @@ export async function saveSeoConfigAdmin(cfg: SeoConfig): Promise<void> {
   }
 }
 
+export async function saveHomePageContentAdmin(content: HomePageContent): Promise<void> {
+  const payload = {
+    headline: content.headline.trim().slice(0, 180),
+    description: content.description.trim().slice(0, 600),
+    primaryCtaLabel: content.primaryCtaLabel.trim().slice(0, 48),
+    secondaryCtaLabel: content.secondaryCtaLabel.trim().slice(0, 48),
+    hajjCtaLabel: content.hajjCtaLabel.trim().slice(0, 48),
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (import.meta.env.DEV) {
+    try {
+      window.localStorage.setItem(HOME_PAGE_PREVIEW_STORAGE_KEY, JSON.stringify(payload));
+      window.dispatchEvent(new Event(HOME_PAGE_PREVIEW_EVENT));
+      return;
+    } catch {
+      throw new Error('Local homepage preview isay browser mein save nahi kar saka. Browser storage check karein.');
+    }
+  }
+
+  try {
+    await setDoc(doc(db, 'settings', 'homepage'), payload);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'settings/homepage');
+  }
+}
+
 export async function getSmtpConfigAdmin(): Promise<SmtpConfig> {
   try {
     const snap = await getDoc(doc(db, 'settings', 'smtp'));
@@ -846,6 +964,48 @@ export async function submitWalletTopupRequest(params: {
   }
 }
 
+export async function resubmitRejectedPaymentProof(params: {
+  payment: PaymentTransaction;
+  uid: string;
+  method: Exclude<PaymentMethod, 'wallet' | 'office_cash'>;
+  amountPkr: number;
+  transactionRef: string;
+  accountTitle?: string;
+  notes?: string;
+}): Promise<PaymentTransaction> {
+  if (params.payment.status !== 'rejected' || params.payment.ownerUid !== params.uid) {
+    throw new Error('Only your own rejected payment can be resubmitted.');
+  }
+  if (!['topup', 'booking_payment'].includes(params.payment.type)) {
+    throw new Error('This transaction type does not accept payment proof resubmissions.');
+  }
+  const reference = doc(collection(db, 'payments'));
+  const nowIso = new Date().toISOString();
+  const payload: PaymentTransaction = cleanForFirestore({
+    id: reference.id,
+    ownerUid: params.uid,
+    userEmail: params.payment.userEmail.trim().toLowerCase().slice(0, 120),
+    customerName: params.payment.customerName.trim().slice(0, 100),
+    bookingRef: params.payment.bookingRef.slice(0, 60),
+    type: params.payment.type,
+    method: params.method,
+    amountPkr: Math.max(500, Math.min(25000000, Math.round(params.amountPkr))),
+    status: 'pending_verification',
+    transactionRef: params.transactionRef.trim().slice(0, 80),
+    accountTitle: params.accountTitle?.trim().slice(0, 120),
+    notes: params.notes?.trim().slice(0, 400),
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+
+  try {
+    await setDoc(reference, payload);
+    return payload;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `payments/${reference.id}`);
+  }
+}
+
 export async function payExistingBookingWithWallet(params: {
   uid: string;
   booking: BookingRecord;
@@ -985,6 +1145,10 @@ export async function reviewPaymentAdmin(params: {
       tx.update(payRef, {
         status: params.nextStatus,
         notes: (params.adminNote || current.notes || '').slice(0, 400),
+        rejectionReason:
+          params.nextStatus === 'rejected'
+            ? (params.adminNote || 'Payment proof was rejected.').slice(0, 400)
+            : deleteField(),
         updatedAt: nowIso,
       });
     });
@@ -1154,6 +1318,45 @@ export interface LoggedInUserRecord {
   emailVerified: boolean;
   lastLoginAt: string;
   createdAt?: string;
+  accountStatus?: string;
+}
+
+export interface AdminCustomerProfile extends LoggedInUserRecord {
+  bookings: BookingRecord[];
+  payments: PaymentTransaction[];
+  totalSpendingPkr: number;
+  outstandingBalancePkr: number;
+}
+
+export async function getCustomerProfileAdmin(uid: string): Promise<AdminCustomerProfile> {
+  try {
+    const [profileSnap, bookingsSnap, paymentsSnap] = await Promise.all([
+      getDoc(doc(db, 'users', uid)),
+      getDocs(query(collection(db, 'bookings'), where('ownerUid', '==', uid))),
+      getDocs(query(collection(db, 'payments'), where('ownerUid', '==', uid))),
+    ]);
+    if (!profileSnap.exists()) throw new Error('Customer profile was not found in Firestore.');
+    const profile = profileSnap.data() as LoggedInUserRecord;
+    const bookings = bookingsSnap.docs.map((item) => item.data() as BookingRecord);
+    const payments = paymentsSnap.docs.map((item) => item.data() as PaymentTransaction);
+    return {
+      ...profile,
+      uid,
+      bookings,
+      payments,
+      totalSpendingPkr: payments.reduce(
+        (sum, payment) => sum + (payment.status === 'verified' && payment.type === 'booking_payment' ? payment.amountPkr : 0),
+        0,
+      ),
+      outstandingBalancePkr: bookings.reduce(
+        (sum, booking) => sum + Math.max(0, booking.totalAmountPkr - (booking.paidAmountPkr || 0)),
+        0,
+      ),
+    };
+  } catch (err) {
+    if (err instanceof Error && err.message === 'Customer profile was not found in Firestore.') throw err;
+    handleFirestoreError(err, OperationType.GET, `users/${uid}`);
+  }
 }
 
 export async function upsertLoggedInUser(params: {

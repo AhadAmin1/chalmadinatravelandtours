@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { OFFICE_INFO } from '../data/pilgrimageData';
+import { apiRequest } from '../lib/apiRequest';
 import { validateChatMessage } from '../utils/pilgrimageLogic';
 
 interface ChatMessage {
@@ -82,15 +83,11 @@ export function PilgrimageChatbot({ catalogSummary }: PilgrimageChatbotProps) {
         .filter((m) => !m.isError)
         .map((m) => ({ role: m.role, text: m.text }));
 
-      const res = await fetch('/api/chat', {
+      const data = await apiRequest<{ reply?: string; error?: string }>('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: apiMessages, catalogSummary }),
+        body: { messages: apiMessages, catalogSummary },
       });
-
-      const data = (await res.json().catch(() => ({}))) as { reply?: string; error?: string };
-
-      if (!res.ok || !data.reply) {
+      if (!data.reply) {
         setMessages((prev) => [
           ...prev,
           {
@@ -98,7 +95,7 @@ export function PilgrimageChatbot({ catalogSummary }: PilgrimageChatbotProps) {
             role: 'assistant',
             text:
               data.error ||
-              `Unable to reach AI Concierge (HTTP ${res.status}). Please call or WhatsApp ${OFFICE_INFO.phoneDisplay}.`,
+              `Unable to reach AI Concierge. Please call or WhatsApp ${OFFICE_INFO.phoneDisplay}.`,
             isError: true,
           },
         ]);

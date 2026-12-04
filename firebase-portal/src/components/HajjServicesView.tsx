@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import {
   HAJJ_PIPELINE_STEPS,
-  HAJJ_SCHEMES,
   HOTLINK_IMAGES,
   OFFICE_INFO,
 } from '../data/pilgrimageData';
@@ -10,6 +9,7 @@ import {
   extractVerificationPin,
   formatPkr,
   generateBookingReference,
+  getStoredHajjSchemes,
   validateInquiryForm,
 } from '../utils/pilgrimageLogic';
 import { SafeImage } from './SafeImage';
@@ -32,7 +32,8 @@ interface HajjServicesViewProps {
 }
 
 export function HajjServicesView({ onOpenDossier, onSaveInquiry }: HajjServicesViewProps) {
-  const [selectedSchemeId, setSelectedSchemeId] = useState(HAJJ_SCHEMES[0].id);
+  const hajjSchemes = getStoredHajjSchemes();
+  const [selectedSchemeId, setSelectedSchemeId] = useState(hajjSchemes[0]?.id || '');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -41,7 +42,7 @@ export function HajjServicesView({ onOpenDossier, onSaveInquiry }: HajjServicesV
   const [confirmationRef, setConfirmationRef] = useState<string | null>(null);
 
   const selectedScheme =
-    HAJJ_SCHEMES.find((s) => s.id === selectedSchemeId) || HAJJ_SCHEMES[0];
+    hajjSchemes.find((s) => s.id === selectedSchemeId) || hajjSchemes[0];
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -168,7 +169,7 @@ export function HajjServicesView({ onOpenDossier, onSaveInquiry }: HajjServicesV
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {HAJJ_SCHEMES.map((scheme) => {
+          {hajjSchemes.map((scheme) => {
             const isSelected = scheme.id === selectedSchemeId;
             return (
               <ShaderCard
@@ -341,7 +342,7 @@ export function HajjServicesView({ onOpenDossier, onSaveInquiry }: HajjServicesV
                     onChange={(e) => setSelectedSchemeId(e.target.value)}
                     className="w-full bg-surface-container-low px-space-md py-3 rounded-lg font-body-md text-on-surface"
                   >
-                    {HAJJ_SCHEMES.map((s) => (
+                    {hajjSchemes.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.title} ({formatPkr(s.pricePkr)})
                       </option>

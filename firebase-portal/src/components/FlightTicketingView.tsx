@@ -6,6 +6,7 @@ import {
   type DepartureHub,
   type FlightSchedule,
 } from '../data/pilgrimageData';
+import { apiRequest } from '../lib/apiRequest';
 import { DOMESTIC_AND_UAE_FLIGHTS } from '../data/sastaticketData';
 import { filterFlights, formatPkr, type FlightSortBy } from '../utils/pilgrimageLogic';
 import { SeatMapSelector } from './SeatMapSelector';
@@ -36,6 +37,51 @@ const FARE_CALENDAR_DAYS = [
   { date: '2026-12-27', label: 'Sun 27 Dec', delta: 900 },
 ];
 
+const WORLD_AIRPORTS = [
+  'Karachi, Pakistan (KHI)',
+  'Lahore, Pakistan (LHE)',
+  'Islamabad, Pakistan (ISB)',
+  'Multan, Pakistan (MUX)',
+  'Peshawar, Pakistan (PEW)',
+  'Sialkot, Pakistan (SKT)',
+  'Faisalabad, Pakistan (LYP)',
+  'Quetta, Pakistan (UET)',
+  'Jeddah, Saudi Arabia (JED)',
+  'Madinah, Saudi Arabia (MED)',
+  'Riyadh, Saudi Arabia (RUH)',
+  'Dammam, Saudi Arabia (DMM)',
+  'Dubai, UAE (DXB)',
+  'Abu Dhabi, UAE (AUH)',
+  'Sharjah, UAE (SHJ)',
+  'Doha, Qatar (DOH)',
+  'Muscat, Oman (MCT)',
+  'Manama, Bahrain (BAH)',
+  'Kuwait City, Kuwait (KWI)',
+  'Istanbul, Turkey (IST)',
+  'Ankara, Turkey (ESB)',
+  'London, UK (LHR)',
+  'Manchester, UK (MAN)',
+  'Birmingham, UK (BHX)',
+  'New York, USA (JFK)',
+  'Chicago, USA (ORD)',
+  'Toronto, Canada (YYZ)',
+  'Kuala Lumpur, Malaysia (KUL)',
+  'Jakarta, Indonesia (CGK)',
+  'Cairo, Egypt (CAI)',
+  'Amman, Jordan (AMM)',
+  'Baku, Azerbaijan (GYD)',
+  'Bangkok, Thailand (BKK)',
+  'Singapore, Singapore (SIN)',
+  'Paris, France (CDG)',
+  'Frankfurt, Germany (FRA)',
+  'Sydney, Australia (SYD)',
+];
+
+function extractAirportCode(val: string): string {
+  const m = val.match(/\(([A-Z]{3})\)/);
+  return m ? m[1] : val.trim().toUpperCase();
+}
+
 export function FlightTicketingView({
   flights = FLIGHT_SCHEDULES,
   initialAirline = 'ALL',
@@ -56,6 +102,63 @@ export function FlightTicketingView({
   const [sortBy, setSortBy] = useState<FlightSortBy>('cheapest');
   const [passengers, setPassengers] = useState<number>(2);
   const [departureDate, setDepartureDate] = useState<string>('2026-12-23');
+  const [liveFlights, setLiveFlights] = useState<
+    Array<{
+      id: string;
+      airline: string;
+      flightNumber: string;
+      departureCode: string;
+      departureTime: string;
+      arrivalCode: string;
+      arrivalTime: string;
+      totalDurationMinutes: number;
+      stops: number;
+      layovers: string[];
+      travelClass: string;
+      originalFarePkr: number;
+      markupAmountPkr: number;
+      customerPricePkr: number;
+      retrievedAt: string;
+    }>
+  >([]);
+  const [liveLoading, setLiveLoading] = useState(false);
+  const [liveError, setLiveError] = useState<string | null>(null);
+  const [liveRetrievedAt, setLiveRetrievedAt] = useState<string | null>(null);
+
+  const handleSearchLiveGoogleFlights = async () => {
+    const fromCode = departureHub === 'ALL' ? 'KHI' : departureHub;
+    const toCode = destination === 'ALL' ? 'JED' : destination;
+    setLiveLoading(true);
+    setLiveError(null);
+    try {
+      const params = new URLSearchParams({
+        from: fromCode,
+        to: toCode,
+        departureDate,
+        tripType: tripMode === 'round-trip' ? '1' : '2',
+        adults: '1',
+        travelClass: '1',
+      });
+      const data = await apiRequest<{
+        ok?: boolean;
+        error?: string;
+        retrievedAt?: string;
+        flights?: typeof liveFlights;
+      }>(`/api/flights/search?${params.toString()}`);
+      if (!data.ok) {
+        setLiveFlights([]);
+        setLiveError(data.error || 'Unable to fetch live Google Flights.');
+      } else {
+        setLiveFlights(data.flights || []);
+        setLiveRetrievedAt(data.retrievedAt || new Date().toISOString());
+      }
+    } catch (err) {
+      setLiveFlights([]);
+      setLiveError(err instanceof Error ? err.message : 'Network error fetching live flights.');
+    } finally {
+      setLiveLoading(false);
+    }
+  };
   const [returnDate, setReturnDate] = useState<string>('2027-01-06');
 
   // Fare alert state
@@ -128,10 +231,13 @@ export function FlightTicketingView({
     setGdsLoading(true);
     setGdsNotice(null);
     try {
-      const res = await fetch('/api/flights/amadeus-search', {
+      const data = await apiRequest<{
+        amadeusConfigured?: boolean;
+        offers?: FlightSchedule[];
+        notice?: string;
+      }>('/api/flights/amadeus-search', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: {
           origin: departureHub === 'ALL' ? 'KHI' : departureHub,
           destination: destination === 'ALL' ? 'JED' : destination,
           departureDate,
@@ -143,13 +249,8 @@ export function FlightTicketingView({
               : cabinClass === 'Premium Economy'
                 ? 'PREMIUM_ECONOMY'
                 : 'ECONOMY',
-        }),
+        },
       });
-      const data = (await res.json()) as {
-        amadeusConfigured?: boolean;
-        offers?: FlightSchedule[];
-        notice?: string;
-      };
       if (Array.isArray(data.offers) && data.offers.length > 0) {
         setGdsOffers(data.offers);
         setGdsNotice(`Loaded ${data.offers.length} live Amadeus GDS fare(s) above company PNRs.`);
@@ -311,41 +412,64 @@ export function FlightTicketingView({
 
           {/* Core Filter Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+            <datalist id="world-airports-list">
+              {WORLD_AIRPORTS.map((ap) => (
+                <option key={ap} value={ap} />
+              ))}
+            </datalist>
+
             <div className="flex flex-col gap-1">
               <label htmlFor="flt-hub" className="text-xs font-semibold text-slate-600">
-                From (Pakistan)
+                From (Search Country / City)
               </label>
-              <select
+              <input
                 id="flt-hub"
-                value={departureHub}
-                onChange={(e) => setDepartureHub(e.target.value as DepartureHub)}
+                list="world-airports-list"
+                type="text"
+                placeholder="Search any city or country (e.g. Karachi, London, Dubai)"
+                value={departureHub === 'ALL' ? '' : departureHub}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (!val.trim()) {
+                    setDepartureHub('ALL');
+                    return;
+                  }
+                  const code = extractAirportCode(val);
+                  if (['KHI', 'LHE', 'ISB', 'MUX'].includes(code)) {
+                    setDepartureHub(code as DepartureHub);
+                  } else {
+                    setDepartureHub('ALL');
+                  }
+                }}
                 className="w-full bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-xl text-sm text-slate-900"
-              >
-                <option value="ALL">All Hubs</option>
-                <option value="KHI">Karachi (KHI)</option>
-                <option value="LHE">Lahore (LHE)</option>
-                <option value="ISB">Islamabad (ISB)</option>
-                <option value="MUX">Multan (MUX)</option>
-              </select>
+              />
             </div>
 
             <div className="flex flex-col gap-1">
               <label htmlFor="flt-dest" className="text-xs font-semibold text-slate-600">
-                To (Destination)
+                To (Search Destination Country / City)
               </label>
-              <select
+              <input
                 id="flt-dest"
-                value={destination}
-                onChange={(e) => setDestination(e.target.value as FlightDestFilter)}
+                list="world-airports-list"
+                type="text"
+                placeholder="Search any destination (e.g. Jeddah, Madinah, Istanbul)"
+                value={destination === 'ALL' ? '' : destination}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (!val.trim()) {
+                    setDestination('ALL');
+                    return;
+                  }
+                  const code = extractAirportCode(val);
+                  if (['JED', 'MED', 'LHE', 'ISB', 'DXB'].includes(code)) {
+                    setDestination(code as FlightDestFilter);
+                  } else {
+                    setDestination('ALL');
+                  }
+                }}
                 className="w-full bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-xl text-sm text-slate-900"
-              >
-                <option value="ALL">All Destinations</option>
-                <option value="JED">Jeddah (JED) — Umrah</option>
-                <option value="MED">Madinah (MED) — Nabawi</option>
-                <option value="LHE">Lahore (LHE) — Domestic</option>
-                <option value="ISB">Islamabad (ISB) — Domestic</option>
-                <option value="DXB">Dubai (DXB) — UAE</option>
-              </select>
+              />
             </div>
 
             <div className="flex flex-col gap-1">
@@ -412,14 +536,74 @@ export function FlightTicketingView({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleReset}
-              className="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-semibold transition-colors cursor-pointer"
-            >
-              Reset Filters
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleSearchLiveGoogleFlights()}
+                disabled={liveLoading}
+                className="py-2.5 px-4 rounded-xl bg-secondary hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {liveLoading ? 'Searching Google Flights...' : 'Search Live Google Flights'}
+              </button>
+              <button
+                type="button"
+                onClick={handleReset}
+                className="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Reset Filters
+              </button>
+            </div>
           </div>
+
+          {liveError && (
+            <div className="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+              {liveError}
+            </div>
+          )}
+
+          {liveFlights.length > 0 && (
+            <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-[#142454]">
+                  Live Google Flights Results ({liveFlights.length}) · Includes 1% Chal Madina Markup
+                </span>
+                {liveRetrievedAt && (
+                  <span className="text-slate-500">
+                    Retrieved: {new Date(liveRetrievedAt).toLocaleString()}
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {liveFlights.slice(0, 8).map((gf) => (
+                  <div
+                    key={gf.id}
+                    className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/30 flex items-center justify-between gap-3"
+                  >
+                    <div>
+                      <div className="font-bold text-sm text-[#142454]">
+                        {gf.airline} · {gf.flightNumber}
+                      </div>
+                      <div className="text-xs text-slate-600 mt-0.5">
+                        {gf.departureCode} ({gf.departureTime}) → {gf.arrivalCode} ({gf.arrivalTime})
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">
+                        {gf.stops === 0 ? 'Direct' : `${gf.stops} Stop(s)`} · {gf.travelClass} ·{' '}
+                        {Math.floor(gf.totalDurationMinutes / 60)}h {gf.totalDurationMinutes % 60}m
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-base font-extrabold text-secondary tabular-nums">
+                        {formatPkr(gf.customerPricePkr)}
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        Base {formatPkr(gf.originalFarePkr)} + 1% ({formatPkr(gf.markupAmountPkr)})
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Sastaticket-style Region, Direct-Only, Sort & Price-Alert Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">

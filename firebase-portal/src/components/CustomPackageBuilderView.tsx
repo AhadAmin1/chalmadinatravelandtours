@@ -8,6 +8,7 @@ import {
   type UmrahPackage,
 } from '../data/pilgrimageData';
 import { createBookingAndTracker } from '../services/firestoreService';
+import { auth } from '../lib/firebase';
 import {
   calculateCustomPackagePricing,
   calculateSeatSurcharge,
@@ -173,9 +174,10 @@ export function CustomPackageBuilderView({
       });
 
       // Fire best-effort booking email alert via backend configurable SMTP
+      const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : '';
       void fetch('/api/email/send', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
         body: JSON.stringify({
           toEmail: email.trim(),
           subject: `Chal Madina Custom Umrah Quote ${ref}`,

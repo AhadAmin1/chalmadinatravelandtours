@@ -1,8 +1,9 @@
 import { motion, useReducedMotion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AEO_FAQS,
   AIRLINE_PARTNERS,
+  DEFAULT_HOME_PAGE_CONTENT,
   HOTLINK_IMAGES,
   INITIAL_REVIEWS,
   OFFICE_INFO,
@@ -10,6 +11,7 @@ import {
   UMRAH_PACKAGES,
   ZIYARAT_DESTINATIONS,
   type DepartureHub,
+  type HomePageContent,
   type PackageTier,
   type PilgrimReview,
   type RoomSharing,
@@ -21,11 +23,15 @@ import {
 } from '../data/pilgrimageData';
 import {
   POPULAR_FLIGHT_ROUTES,
-  PROMO_DEALS,
   type PopularFlightRoute,
 } from '../data/sastaticketData';
 import { submitPublicReview } from '../services/firestoreService';
-import { buildQuotationReceiptData, formatPkr } from '../utils/pilgrimageLogic';
+import {
+  buildQuotationReceiptData,
+  formatPkr,
+  getStoredPromoDeals,
+  PROMO_DEALS_UPDATED_EVENT,
+} from '../utils/pilgrimageLogic';
 import { PackageCard } from './PackageCard';
 import { SafeImage } from './SafeImage';
 import { CountUp } from './ui/count-up';
@@ -57,6 +63,7 @@ interface HomeViewProps {
   packages?: UmrahPackage[];
   reviews?: PilgrimReview[];
   seoConfig?: SeoConfig;
+  homepageContent?: HomePageContent;
   onNavigate: (route: RoutePath) => void;
   onSearchJourney: (criteria: SearchCriteriaPayload) => void;
   onViewPackage: (pkg: UmrahPackage) => void;
@@ -140,6 +147,7 @@ export function HomeView({
   packages = UMRAH_PACKAGES,
   reviews = INITIAL_REVIEWS,
   seoConfig,
+  homepageContent = DEFAULT_HOME_PAGE_CONTENT,
   onNavigate,
   onSearchJourney,
   onViewPackage,
@@ -162,6 +170,7 @@ export function HomeView({
   const [dateError, setDateError] = useState('');
   const [travelers, setTravelers] = useState(2);
   const [copiedPromo, setCopiedPromo] = useState<string | null>(null);
+  const [promoDeals, setPromoDeals] = useState(() => getStoredPromoDeals());
 
   const [homeTierTab, setHomeTierTab] = useState<'featured' | Exclude<PackageTier, 'all'>>('featured');
 
@@ -184,6 +193,16 @@ export function HomeView({
   const [revNotice, setRevNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const prefersReduced = useReducedMotion();
+
+  useEffect(() => {
+    const syncPromoDeals = () => setPromoDeals(getStoredPromoDeals());
+    window.addEventListener(PROMO_DEALS_UPDATED_EVENT, syncPromoDeals);
+    window.addEventListener('storage', syncPromoDeals);
+    return () => {
+      window.removeEventListener(PROMO_DEALS_UPDATED_EVENT, syncPromoDeals);
+      window.removeEventListener('storage', syncPromoDeals);
+    };
+  }, []);
 
   const selectedQuotePkg =
     packages.find((p) => p.id === quotePkgId) || packages[0] || UMRAH_PACKAGES[0];
@@ -316,13 +335,12 @@ export function HomeView({
 
           <BlurFadeText
             as="h1"
-            text="Best Umrah, Flights & Global Tours Crafted With Trust"
+            text={homepageContent.headline}
             className="font-display-lg text-xl sm:text-3xl lg:text-[34px] lg:leading-[42px] font-extrabold tracking-tight text-[#142454] text-balance"
           />
 
           <p className="text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed">
-            December Winter &amp; Rajab 15-Day Umrah groups starting from PKR 255,000, live airline
-            seat booking, and guided international tours from Ayesha Manzil, Karachi.
+            {homepageContent.description}
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold tracking-wider text-secondary/90">
@@ -360,7 +378,7 @@ export function HomeView({
               onClick={() => onNavigate('custom-builder')}
               className="px-7 py-3.5 rounded-xl bg-secondary hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap"
             >
-              <span>Build Custom Umrah</span>
+              <span>{homepageContent.primaryCtaLabel}</span>
               <span className="material-symbols-outlined text-[18px]">tune</span>
             </button>
             <button
@@ -369,14 +387,14 @@ export function HomeView({
               className="px-6 py-3.5 rounded-xl bg-white hover:bg-emerald-50/60 border border-slate-200 text-[#142454] text-sm font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-[18px] text-secondary">public</span>
-              <span>International Tours</span>
+              <span>{homepageContent.secondaryCtaLabel}</span>
             </button>
             <button
               type="button"
               onClick={onOpenHajjDossier}
               className="px-4 py-3 text-sm font-semibold text-secondary hover:text-[#142454] transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
             >
-              <span>Hajj 2026 Dossier</span>
+              <span>{homepageContent.hajjCtaLabel}</span>
               <span className="material-symbols-outlined text-[17px]">arrow_forward</span>
             </button>
           </div>
@@ -769,6 +787,7 @@ export function HomeView({
 
       {/* 3B. SASTATICKET-STYLE BANK & SEASONAL PROMO DEALS + POPULAR ROUTES */}
       <FadeInView className="max-w-7xl mx-auto px-gutter w-full pb-12 flex flex-col gap-10">
+        {promoDeals.length > 0 && (
         <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-slate-50 p-6 sm:p-7 flex flex-col gap-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
@@ -785,7 +804,7 @@ export function HomeView({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {PROMO_DEALS.map((deal) => (
+            {promoDeals.map((deal) => (
               <div
                 key={deal.code}
                 className="rounded-xl bg-white border border-slate-200 p-4 flex flex-col justify-between gap-3 shadow-xs"
@@ -823,6 +842,7 @@ export function HomeView({
             ))}
           </div>
         </div>
+        )}
 
         {/* Popular Domestic & International Routes */}
         <div className="flex flex-col gap-4">

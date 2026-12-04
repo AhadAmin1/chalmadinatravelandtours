@@ -171,7 +171,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'id', 'ownerUid', 'userEmail', 'customerName', 'bookingRef',
           'type', 'method', 'amountPkr', 'status', 'transactionRef',
-          'accountTitle', 'notes', 'createdAt', 'updatedAt'
+          'accountTitle', 'notes', 'rejectionReason', 'createdAt', 'updatedAt'
         ]) &&
         data.id is string && data.id.size() >= 4 && data.id.size() <= 80 &&
         data.ownerUid is string && data.ownerUid.size() >= 3 && data.ownerUid.size() <= 128 &&
@@ -184,7 +184,8 @@ service cloud.firestore {
         data.transactionRef is string && data.transactionRef.size() >= 2 && data.transactionRef.size() <= 80 &&
         (!('customerName' in data) || (data.customerName is string && data.customerName.size() <= 100)) &&
         (!('accountTitle' in data) || (data.accountTitle is string && data.accountTitle.size() <= 120)) &&
-        (!('notes' in data) || (data.notes is string && data.notes.size() <= 400));
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 400)) &&
+        (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 400));
     }
 
     function isValidTracker(data) {
@@ -404,7 +405,7 @@ service cloud.firestore {
         incoming().id == existing().id &&
         incoming().ownerUid == existing().ownerUid &&
         incoming().diff(existing()).affectedKeys().hasOnly([
-          'status', 'notes', 'updatedAt'
+          'status', 'notes', 'rejectionReason', 'updatedAt'
         ]);
       allow delete: if isValidId(paymentId) && isAdmin();
     }
@@ -465,10 +466,26 @@ service cloud.firestore {
     match /users/{uid} {
       allow get: if isValidId(uid) && (isAdmin() || (isSignedIn() && uid == request.auth.uid));
       allow list: if isAdmin();
-      allow create, update: if isValidId(uid) && isSignedIn() && uid == request.auth.uid &&
+      allow create: if isValidId(uid) && isSignedIn() && uid == request.auth.uid &&
         incoming().keys().hasAll(['uid', 'email', 'lastLoginAt']) &&
         incoming().keys().hasOnly(['uid', 'email', 'fullName', 'phone', 'provider', 'emailVerified', 'lastLoginAt', 'createdAt']) &&
         incoming().uid == uid;
+      allow update: if isValidId(uid) && (
+        isAdmin() ||
+        (
+          isSignedIn() && uid == request.auth.uid &&
+          incoming().keys().hasAll(['uid', 'email', 'lastLoginAt']) &&
+          incoming().keys().hasOnly([
+            'uid', 'email', 'fullName', 'phone', 'provider', 'emailVerified',
+            'lastLoginAt', 'createdAt', 'accountStatus', 'archivedAt',
+            'updatedAt', 'deletedAt', 'deletionRequestedAt'
+          ]) &&
+          incoming().uid == uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'email', 'fullName', 'phone', 'provider', 'emailVerified', 'lastLoginAt', 'createdAt'
+          ])
+        )
+      );
       allow delete: if isValidId(uid) && isAdmin();
     }
 
@@ -480,6 +497,26 @@ service cloud.firestore {
         incoming().keys().hasOnly(['siteTitle', 'metaDescription', 'keywords', 'aiOverviewSummary', 'faqsJson', 'updatedAt']) &&
         incoming().siteTitle is string && incoming().siteTitle.size() <= 140 &&
         incoming().metaDescription is string && incoming().metaDescription.size() <= 260;
+    }
+
+    // Public homepage copy can be read by visitors; only admins can publish updates.
+    match /settings/homepage {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+        incoming().keys().hasAll([
+          'headline', 'description', 'primaryCtaLabel', 'secondaryCtaLabel', 'hajjCtaLabel', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'headline', 'description', 'primaryCtaLabel', 'secondaryCtaLabel', 'hajjCtaLabel', 'updatedAt'
+        ]) &&
+        incoming().headline is string && incoming().headline.size() > 0 && incoming().headline.size() <= 180 &&
+        incoming().description is string && incoming().description.size() > 0 && incoming().description.size() <= 600 &&
+        incoming().primaryCtaLabel is string && incoming().primaryCtaLabel.size() > 0 && incoming().primaryCtaLabel.size() <= 48 &&
+        incoming().secondaryCtaLabel is string && incoming().secondaryCtaLabel.size() > 0 && incoming().secondaryCtaLabel.size() <= 48 &&
+        incoming().hajjCtaLabel is string && incoming().hajjCtaLabel.size() > 0 && incoming().hajjCtaLabel.size() <= 48 &&
+        incoming().updatedAt is string && incoming().updatedAt.size() <= 40;
+      allow delete: if false;
     }
 
     match /settings/smtp {

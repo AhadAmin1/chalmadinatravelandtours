@@ -47,6 +47,8 @@ export interface PromoDeal {
   maxDiscountPkr: number;
   minSpendPkr: number;
   partnerTag: string;
+  description?: string;
+  validTill?: string;
 }
 
 export interface PopularFlightRoute {
@@ -464,15 +466,15 @@ export const PROMO_DEALS: PromoDeal[] = [
   },
   {
     code: 'MEEZAN5',
-    title: '5% Instant Off via Raast / Meezan Bank',
-    subtitle: 'Up to PKR 8,000 off on Flight PNRs & Hotel stays paid via IBAN/Raast.',
+    title: '5% Instant Off via Official Bank Transfer',
+    subtitle: 'Up to PKR 8,000 off on Flight PNRs & Hotel stays paid to an official bank account.',
     badge: 'BANK PROMO',
     category: 'all',
     discountType: 'percent',
     value: 5,
     maxDiscountPkr: 8000,
     minSpendPkr: 35000,
-    partnerTag: 'Meezan & Raast',
+    partnerTag: 'Official Bank Transfer',
   },
   {
     code: 'FAMILY10K',

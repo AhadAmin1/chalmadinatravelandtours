@@ -2,9 +2,13 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
+  const loadedEnv = loadEnv(mode, process.cwd(), 'VITE_');
+  if (loadedEnv.VITE_FIREBASE_SERVICE_ACCOUNT_JSON || process.env.VITE_FIREBASE_SERVICE_ACCOUNT_JSON) {
+    throw new Error('Never use VITE_FIREBASE_SERVICE_ACCOUNT_JSON. Keep Firebase Admin credentials server-side only.');
+  }
   return {
     plugins: [
       react(),
@@ -39,6 +43,14 @@ export default defineConfig(() => {
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      proxy: {
+        // Supports running Vite separately with `npm run dev:ui`; the default `npm run dev`
+        // serves Vite inside Express and its API routes are registered before these middlewares.
+        '/api': {
+          target: process.env.API_PROXY_TARGET || 'http://127.0.0.1:3100',
+          changeOrigin: true,
+        },
+      },
     },
   };
 });
